@@ -1,96 +1,156 @@
-# Praktix
+<p align="center">
+  <img src="assets/branding/logo.png" width="112" alt="Logo Praktix — huruf P dengan dokumen dan panah konversi">
+</p>
 
-**Konversi gambar dan kompres PDF, cukup klik kanan.**
+<h1 align="center">Praktix</h1>
+<p align="center"><strong>File Beres. Kerja Praktis.</strong></p>
+<p align="center">Konversi gambar dan kompres PDF dari menu klik kanan.<br>Untuk foto produk, dokumen kerja, dan kebutuhan sehari-hari.</p>
 
-Praktix menggabungkan fungsi [Convert-Image](https://github.com/endyardhie/Convert-Image) dan [Nemo-Compress-PDF](https://github.com/endyardhie/Nemo-Compress-PDF) menjadi satu aplikasi untuk **Linux dengan Nemo** dan **Windows 10/11 x64**.
+<p align="center">
+  <strong>Linux / Nemo · Windows 10/11 x64 · Offline · Gratis &amp; open source</strong>
+</p>
 
-Pemrosesan dilakukan di komputer Anda. File tidak diunggah dan file asli tetap tersimpan.
+<p align="center">
+  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.1.0/install-praktix.sh"><strong>Unduh untuk Linux</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.1.0/Praktix-0.1.0-Windows-x64-Setup.exe"><strong>Unduh untuk Windows</strong></a>
+  &nbsp; · &nbsp;
+  <a href="#mulai-menggunakan">Cara menggunakan</a>
+  &nbsp; · &nbsp;
+  <a href="#langkah-berikutnya">Rencana pengembangan</a>
+</p>
 
-## Apa yang bisa dilakukan?
+![Praktix — File Beres. Kerja Praktis. Konversi gambar dan kompres PDF untuk Linux/Nemo dan Windows.](assets/branding/poster.png)
 
-| File pilihan | Menu Praktix | Hasil |
+## Satu aplikasi untuk pekerjaan yang berulang
+
+Mengubah foto produk menjadi WebP, menyiapkan gambar AVIF untuk website, atau mengecilkan PDF sebelum dikirim—semuanya bisa dimulai dari tempat file Anda tersimpan. Pilih file, buka **Praktix**, lalu tentukan format dan kualitasnya.
+
+**File diproses di komputer Anda.** Tidak ada unggahan ke layanan konversi. Hasil disimpan sebagai file baru, sehingga file asli tetap tersimpan.
+
+## Dua proyek, satu Praktix
+
+Praktix lahir dari penggabungan dua proyek karya **Endy Ardhie**:
+
+| Proyek sebelumnya | Fungsi yang disatukan |
+| --- | --- |
+| [Convert-Image](https://github.com/endyardhie/Convert-Image) | Mengubah format gambar dengan pilihan kualitas dan pemrosesan banyak file. |
+| [Nemo-Compress-PDF](https://github.com/endyardhie/Nemo-Compress-PDF) | Mengecilkan PDF melalui menu klik kanan. |
+
+Keduanya kini dikembangkan dalam satu aplikasi dengan satu installer untuk masing-masing platform. Praktix menjadi rumah baru untuk pengolahan file yang semakin lengkap, dimulai dari **gambar dan PDF**.
+
+## Yang bisa Anda lakukan sekarang
+
+| Kebutuhan | Praktix membantu Anda |
+| --- | --- |
+| **Mengubah format gambar** | Konversi JPG/JPEG, PNG, WebP, dan AVIF ke AVIF, JPG, PNG, WebP, atau PDF. |
+| **Mengecilkan PDF** | Optimalkan PDF dengan tiga pilihan kualitas. Teks tetap berupa teks, bukan diubah menjadi gambar. |
+| **Mengolah banyak file** | Proses beberapa gambar atau beberapa PDF dalam satu antrean. |
+| **Bekerja dari klik kanan** | Akses langsung melalui Nemo di Linux atau File Explorer di Windows. |
+| **Menjaga file asli** | Hasil disimpan terpisah; nama yang sama diberi nomor agar tidak tertimpa. |
+| **Melihat hasil pekerjaan** | Pantau progres, batalkan antrean, dan lihat ringkasan ukuran sebelum–sesudah. |
+
+Konversi gambar ke PDF saat ini menghasilkan **satu PDF untuk setiap gambar**. Pilih kelompok gambar atau kelompok PDF secara terpisah.
+
+## Pilih kualitas sesuai kebutuhan
+
+| Pilihan | Gambar | PDF |
 | --- | --- | --- |
-| JPG/JPEG, PNG, WebP, AVIF | Pilih AVIF, JPG, PDF, PNG, atau WebP | Gambar hasil konversi atau satu PDF per gambar |
-| Satu atau beberapa PDF | Kompres PDF | Salinan PDF yang dioptimalkan |
+| **High Quality** | Pertahankan resolusi asli. Mendukung lossless untuk AVIF, PNG, dan WebP pada gambar yang sesuai. | Optimalkan dokumen tanpa menurunkan resolusi atau mengompresi ulang gambar di dalamnya. |
+| **Standard** | Seimbangkan detail dan ukuran; sisi terpanjang maksimal 1920 px. | Kurangi ukuran gambar di dalam PDF dengan kualitas untuk penggunaan sehari-hari. |
+| **Small Size** | Utamakan ukuran file; sisi terpanjang maksimal 1280 px. | Kompres gambar lebih kuat untuk hasil yang lebih ringkas. |
 
-Semua tindakan menyediakan **High Quality**, **Standard**, dan **Small Size**. Anda dapat memproses banyak file sekaligus. Pilih satu kelompok gambar atau satu kelompok PDF; pilihan campuran belum didukung.
+Rasio gambar tetap terjaga dan gambar kecil tidak diperbesar. **JPG dan gambar ke PDF tetap memakai kompresi lossy**, termasuk pada High Quality. Besarnya penghematan bergantung pada isi file; sebagian file mungkin tidak mengecil.
 
-## Instalasi
+## Mulai menggunakan
 
-### Linux Mint Cinnamon / Nemo
+1. **Pasang Praktix** sesuai sistem operasi Anda.
+2. **Pilih gambar atau PDF** di pengelola file.
+3. **Klik kanan → Praktix**, lalu pilih tindakan dan kualitas.
+4. **Temukan hasilnya di folder yang sama**, berdampingan dengan file asli.
 
-Unduh [install-praktix.sh](https://raw.githubusercontent.com/endyardhie/Praktix/main/install-praktix.sh), simpan di Downloads, lalu jalankan:
+Anda juga dapat membuka aplikasi Praktix untuk memilih file tanpa menu klik kanan.
+
+<details>
+<summary><strong>Linux Mint Cinnamon / Nemo</strong></summary>
+
+Unduh [installer Linux](https://github.com/endyardhie/Praktix/releases/download/v0.1.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan:
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
 ```
 
-Gunakan akun desktop biasa, tanpa `sudo` di depan installer. Installer meminta sudo hanya untuk memasang paket yang diperlukan. Setelah pemasangan dan aktivitas salin/pindah file selesai:
+Gunakan akun desktop biasa. Installer akan meminta kata sandi administrator jika perlu memasang paket. Setelah pemasangan dan aktivitas salin/pindah file selesai, tutup Nemo dengan:
 
 ```bash
 nemo -q
 ```
 
-Buka kembali Nemo. Pilih gambar atau PDF → **klik kanan → Praktix**. Anda juga dapat membuka pemilih file melalui `~/.local/bin/praktix`.
+Buka kembali Nemo untuk melihat menu **Praktix**. Pemilih file juga dapat dibuka dengan menjalankan `~/.local/bin/praktix`.
 
-Linux Mint 22.x merupakan target utama. Ubuntu/Debian memerlukan Nemo. Integrasi Nautilus, Dolphin, dan Thunar belum disertakan.
+Target utama adalah **Linux Mint 22.x dengan Nemo**. Ubuntu/Debian memerlukan Nemo; integrasi pengelola file lain belum tersedia.
 
-### Windows 10/11 x64
+</details>
 
-Unduh **Praktix-0.1.0-Windows-x64-Setup.exe** dari [Releases](https://github.com/endyardhie/Praktix/releases). Installer dibuat dan dipublikasikan otomatis hanya setelah pengujian Linux dan Windows di GitHub Actions berhasil. Jika belum tersedia, periksa [status build](https://github.com/endyardhie/Praktix/actions).
+<details>
+<summary><strong>Windows 10/11 x64</strong></summary>
 
-Jalankan installer untuk akun Windows Anda. Python dan komponen pengolahan gambar/PDF sudah dibundel; Ghostscript tidak diperlukan. Pilih file di Explorer → **Praktix**, atau buka Praktix dari menu Start. Pada Windows 11, pilih **Show more options / Tampilkan opsi lainnya** jika menu belum terlihat.
+Unduh [installer Windows](https://github.com/endyardhie/Praktix/releases/download/v0.1.0/Praktix-0.1.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Setelah selesai, akses Praktix dari klik kanan File Explorer atau menu Start.
 
-Versi pertama ini merupakan **preview**. Installer belum ditandatangani secara digital dan belum ditujukan untuk Windows ARM64 atau 32-bit.
+Pada Windows 11, buka **Show more options / Tampilkan opsi lainnya** jika menu Praktix belum terlihat.
 
-## Memilih kualitas
+Versi awal ini berstatus **preview**, dan installer belum ditandatangani secara digital. Windows ARM64 dan 32-bit belum didukung.
 
-| Preset | Konversi gambar | Kompresi PDF |
-| --- | --- | --- |
-| **High Quality** | Resolusi asli. AVIF/WebP/PNG lossless untuk gambar 8-bit yang didukung; JPG/PDF tetap lossy | Optimasi struktur dan stream; gambar tidak diturunkan resolusinya atau di-encode ulang |
-| **Standard** | Sisi terpanjang maksimal 1920 px | Gambar RGB/grayscale 8-bit biasa dioptimalkan, dengan batas piksel berdasarkan halaman setara sekitar 150 dpi dan kualitas JPEG 80 |
-| **Small Size** | Sisi terpanjang maksimal 1280 px | Batas gambar berdasarkan halaman sekitar 96 dpi, kualitas JPEG 60 |
+</details>
 
-Rasio gambar dijaga, gambar tidak dipotong, dan gambar kecil tidak diperbesar. Gambar transparan menjadi berlatar putih pada hasil JPG/PDF.
+## Langkah berikutnya
 
-**Kompresi PDF tidak merasterisasi teks menjadi gambar.** Teks, halaman, dan struktur dokumen tetap diproses sebagai PDF. Gambar dengan soft mask/transparansi, indexed color, CMYK, inline, atau kedalaman khusus dipertahankan. Karena itu, beberapa PDF hanya sedikit mengecil atau tidak mengecil sama sekali. Preset PDF Praktix tidak identik dengan preset `/ebook` Ghostscript pada aplikasi lama.
+Praktix akan dikembangkan menjadi alat bantu file yang lebih lengkap. **Fitur di bawah ini masih dalam rencana dan belum tersedia pada versi saat ini.**
 
-Jika hasil optimasi PDF lebih besar atau sama besar dengan sumbernya, Praktix menyimpan salinan PDF asli sebagai hasil. Tidak ada janji semua file bisa mencapai ukuran tertentu. Periksa hasil sebelum membagikan dokumen penting.
+| Rencana | Manfaat yang dituju |
+| --- | --- |
+| **Watermark teks & logo** | Tambahkan identitas toko, merek, atau pemilik pada foto produk secara massal. |
+| **Konversi & kompresi audio** | Ubah format suara dan perkecil ukurannya, dengan pilihan format seperti MP3, AAC/M4A, Opus, FLAC, dan WAV. |
+| **PDF lebih lengkap** | Gabungkan gambar menjadi satu PDF, gabung/pisah PDF, ambil halaman, dan ubah PDF menjadi gambar. |
+| **Ukuran & preset sendiri** | Atur dimensi, simpan pengaturan favorit, dan sesuaikan hasil dengan kebutuhan berbagi atau unggah. |
+| **Pratinjau hasil** | Bandingkan tampilan dan perkiraan ukuran sebelum menyimpan. |
+| **Video & ekstraksi audio** | Konversi dan kompres video, serta ambil suara dari video melalui modul tambahan. |
+| **OCR dokumen** | Bantu mengubah hasil pindai menjadi dokumen dengan teks yang dapat dicari. |
 
-## Hasil konversi
+Pengembangan dilakukan bertahap dengan fokus pada kemudahan penggunaan. Lihat [rencana pengembangan](docs/roadmap.md) atau [sampaikan ide Anda](https://github.com/endyardhie/Praktix/issues).
 
-Hasil ada di folder sumber, misalnya `foto-standard.webp` atau `dokumen-compress-small.pdf`. Jika nama tersebut sudah ada, Praktix menambahkan nomor; file sebelumnya tidak ditimpa.
+## Pertanyaan singkat
 
-Dialog akhir menunjukkan jumlah file berhasil/gagal, ukuran sebelum–sesudah, dan lokasi log. Tombol batal menghentikan antrean; beberapa operasi Python akan selesai pada bagian file/halaman yang sedang diproses sebelum pembatalan diterapkan. Hasil yang sudah selesai tetap tersimpan.
+<details>
+<summary><strong>Apakah setiap file pasti menjadi lebih kecil?</strong></summary>
 
-## Batasan tahap pertama
+Tidak. File yang sudah efisien atau memiliki isi tertentu mungkin hanya sedikit berubah. Jika hasil optimasi PDF tidak lebih kecil, Praktix menyimpan salinan PDF asli sebagai hasil. AVIF juga dapat memerlukan waktu lebih lama pada gambar besar.
 
-- Gambar animasi dilewati. High Quality lossless juga melewati PNG/AVIF di atas 8-bit dan gambar dengan model warna tertentu.
-- PDF terenkripsi dan PDF bertanda tangan digital dilewati pada kompresi.
-- Gambar → PDF masih menghasilkan satu PDF per gambar. Gabung/pisah PDF, OCR, audio, dan video belum termasuk versi ini.
-- Kompresi PDF memeriksa ulang jumlah dan ukuran halaman sebelum menyimpan hasil. Pengujian juga mencakup teks, tautan, transparansi, dan keamanan file asli; ini bukan jaminan setiap fitur PDF khusus selalu bertahan pada semua dokumen.
-- Gambar dan PDF memakai ruang sementara di folder sumber; folder tersebut harus bisa ditulis.
-- AVIF mengutamakan kompresi dengan speed 0 dan bisa memerlukan waktu lama pada gambar besar.
+</details>
 
-## Memperbarui dan menghapus
+<details>
+<summary><strong>File apa yang belum dapat diproses?</strong></summary>
 
-Jalankan kembali installer versi baru untuk memperbarui. Pengaturan lama tidak ditimpa dan file aplikasi sebelumnya dicadangkan pada Linux.
+Gambar animasi serta PDF terenkripsi atau bertanda tangan digital dilewati. High Quality lossless memiliki batasan pada kedalaman dan model warna tertentu. Gambar transparan menjadi berlatar putih pada hasil JPG/PDF. Folder sumber harus dapat ditulisi untuk menyimpan hasil.
 
-**Linux:**
+Lihat [panduan lanjutan](docs/advanced.md) untuk rincian dan batasan pengolahan dokumen.
 
-```bash
-bash install-praktix.sh --check
-bash install-praktix.sh --uninstall
-```
+</details>
 
-Mulai ulang Nemo setelah update/uninstall. **Windows:** Settings → Apps → Praktix → Uninstall. Pengaturan, log, serta gambar/PDF tetap tersimpan.
+<details>
+<summary><strong>Bagaimana memperbarui atau menghapus Praktix?</strong></summary>
 
-Praktix memiliki direktori aplikasi, pengaturan, dan identitas ekstensi sendiri. Aplikasi lama tidak dihapus otomatis. Setelah Praktix diuji, Anda boleh menghapus aplikasi lama agar menu klik kanan tidak berulang.
+Jalankan installer versi baru untuk memperbarui. Di Linux, gunakan `bash install-praktix.sh --uninstall` untuk menghapus, lalu mulai ulang Nemo. Di Windows, buka **Settings → Apps → Praktix → Uninstall**. File hasil dan file asli tetap tersimpan.
 
-## Pengaturan dan penggunaan lanjutan
+Aplikasi pendahulu tidak dihapus otomatis. Setelah Praktix berjalan sesuai kebutuhan, Anda dapat menghapus aplikasi lama agar menu klik kanan tidak berulang.
 
-Lihat [panduan teknis](docs/advanced.md), [riwayat perubahan](CHANGELOG.md), serta [rencana pengembangan](docs/roadmap.md).
+</details>
 
-## Lisensi
+---
 
-MIT — **Endy Ardhie**. Lihat [LICENSE](LICENSE) dan [asal pengembangan](docs/provenance.md). Semoga Praktix mempermudah pekerjaan sehari-hari dan bermanfaat bagi banyak orang.
+<p align="center">
+  Dibuat oleh <a href="https://github.com/endyardhie"><strong>Endy Ardhie</strong></a> · <a href="LICENSE">Lisensi MIT</a><br>
+  <a href="CHANGELOG.md">Riwayat versi</a> · <a href="docs/advanced.md">Panduan lanjutan</a> · <a href="docs/provenance.md">Asal pengembangan</a>
+</p>
+
+<p align="center"><em>Semoga Praktix mempermudah pekerjaan sehari-hari, membantu pelaku UMKM menyiapkan materi usahanya, dan membawa manfaat bagi banyak orang.</em></p>

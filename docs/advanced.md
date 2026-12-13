@@ -38,6 +38,20 @@ Linux mengikuti XDG_DATA_HOME, XDG_CONFIG_HOME, dan XDG_CACHE_HOME bila diatur. 
 
 Pengaturan PDF: `compress_standard_dpi=150`, `compress_small_dpi=96`, `compress_standard_quality=80`, dan `compress_small_quality=60`. Batas piksel berlaku berdasarkan ukuran halaman, bukan perhitungan DPI persis dari setiap transformasi gambar. Gambar kecil tidak diperbesar. High Quality tidak mengganti data gambar. Optimasi objek identik digunakan bila versi pypdf menyediakan fungsi tersebut.
 
+## Rincian kualitas dan batasan
+
+High Quality pada AVIF/WebP/PNG memakai jalur lossless untuk gambar 8-bit yang didukung. PNG/AVIF di atas 8-bit serta model warna tertentu dilewati pada jalur tersebut. JPG dan gambar ke PDF tetap memakai kompresi lossy. Gambar animasi dilewati; transparansi menjadi latar putih pada hasil JPG/PDF.
+
+Kompresi PDF tidak merasterisasi teks menjadi gambar. Gambar dengan soft mask/transparansi, indexed color, CMYK, inline, atau kedalaman khusus dipertahankan. Preset Praktix tidak identik dengan preset `/ebook` Ghostscript pada aplikasi lama. PDF terenkripsi dan PDF bertanda tangan digital dilewati.
+
+Sebelum menyimpan, Praktix memeriksa ulang jumlah dan ukuran halaman. Pengujian mencakup teks, tautan, transparansi, dan keamanan file asli, tetapi tidak menjamin seluruh fitur PDF khusus bertahan pada semua dokumen. Periksa hasil sebelum membagikan dokumen penting. Jika hasil optimasi lebih besar atau sama besar, Praktix menyimpan salinan sumber sebagai hasil.
+
+Hasil berada di folder sumber, misalnya `foto-standard.webp` atau `dokumen-compress-small.pdf`. Nama yang sudah ada diberi nomor; file tidak ditimpa. Pemrosesan memakai ruang sementara pada folder sumber sehingga folder tersebut harus dapat ditulisi.
+
+Tombol batal menghentikan antrean. Beberapa operasi akan menyelesaikan bagian file/halaman yang sedang diproses sebelum pembatalan diterapkan. Hasil yang telah selesai tetap tersimpan. AVIF mengutamakan kompresi dengan speed 0, sehingga proses pada gambar besar dapat berlangsung lama.
+
+Untuk memeriksa pemasangan Linux, jalankan `bash install-praktix.sh --check`. Pemasangan ulang mempertahankan konfigurasi dan mencadangkan aplikasi sebelumnya. Mulai ulang Nemo setelah memperbarui atau menghapus Praktix, setelah aktivitas salin/pindah file selesai.
+
 ## Pengembangan
 
 ```bash
