@@ -266,14 +266,17 @@ class MenuTests(unittest.TestCase):
             module = load('test_nemo_menu', ROOT / 'src/nemo_praktix.py')
         root = module.PraktixMenu().get_file_items(None, [File()])[0]
         self.assertEqual(root.label, 'Praktix')
-        self.assertEqual([x.label for x in root.submenu.items], ['Avif', 'Jpg', 'Pdf', 'Png', 'Webp'])
+        self.assertEqual([x.label for x in root.submenu.items], ['Avif', 'Jpg', 'Pdf', 'Png', 'Webp', 'Tambahkan Watermark', 'Tambahkan Bingkai'])
         for item, output_format in zip(root.submenu.items, ['avif', 'jpg', 'pdf', 'png', 'webp']):
             self.assertEqual([x.label for x in item.submenu.items], ['High Quality', 'Standard', 'Small Size'])
             for child, mode in zip(item.submenu.items, ['high', 'standard', 'small']):
                 self.assertEqual(child.activation, (output_format, mode, ('/tmp/test.avif',)))
+        self.assertEqual(root.submenu.items[5].activation, ('watermark', 'high', ('/tmp/test.avif',)))
+        self.assertEqual(root.submenu.items[6].activation, ('frame', 'high', ('/tmp/test.avif',)))
         class PdfFile(File):
             def get_uri(self): return 'file:///tmp/nota.pdf'
         pdf_root = module.PraktixMenu().get_file_items(None, [PdfFile()])[0]
+        self.assertEqual(len(pdf_root.submenu.items), 1)
         self.assertEqual(pdf_root.submenu.items[0].label, 'Kompres PDF')
         for child, mode in zip(pdf_root.submenu.items[0].submenu.items, ['high', 'standard', 'small']):
             self.assertEqual(child.activation, ('compress-pdf', mode, ('/tmp/nota.pdf',)))

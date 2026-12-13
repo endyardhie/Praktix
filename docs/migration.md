@@ -1,8 +1,8 @@
 # Beralih ke Praktix di Linux Mint
 
-Installer v0.2.0 dapat mengganti Convert-Image (termasuk nama lamanya Img2Avif) dan Nemo-Compress-PDF. Tutup proses konversi yang sedang berjalan sebelum memulai.
+Installer v0.3.0 dapat mengganti Convert-Image (termasuk nama lamanya Img2Avif) dan Nemo-Compress-PDF. Tutup proses konversi yang sedang berjalan sebelum memulai.
 
-Unduh [installer Praktix](https://github.com/endyardhie/Praktix/releases/download/v0.2.0/install-praktix.sh), simpan di Downloads, lalu jalankan sebagai pengguna desktop biasa:
+Unduh [installer Praktix](https://github.com/endyardhie/Praktix/releases/download/v0.3.0/install-praktix.sh), simpan di Downloads, lalu jalankan sebagai pengguna desktop biasa:
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh" --replace-legacy
@@ -22,6 +22,6 @@ Setelah pemasangan berhasil dan aktivitas salin/pindah file di Nemo selesai:
 nemo -q
 ```
 
-Buka Nemo kembali. Cari **Praktix** pada daftar aplikasi untuk mengatur watermark, bingkai, kualitas, atau membuka tab **Aplikasi → Hapus Praktix**.
+Buka Nemo kembali. Cari **Praktix** pada daftar aplikasi untuk mengatur watermark, bingkai, kualitas (pemrosesan tetap melalui klik kanan), atau membuka tab **Aplikasi → Hapus Praktix**.
 
 Untuk pemasangan biasa tanpa melepas aplikasi lama, jalankan installer tanpa `--replace-legacy`.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-14
+
+- Jadikan jendela aplikasi khusus pengaturan; hapus pemilih sumber dan tombol konversi/kompresi.
+- Sediakan tab Watermark, Bingkai, Gambar, PDF, dan Aplikasi.
+- Tambahkan pratinjau konfigurasi pada ilustrasi contoh tanpa memilih atau memproses file sumber.
+- Tambahkan tindakan klik kanan Tambahkan Watermark dan Tambahkan Bingkai pada Nemo/Explorer.
+- Pertahankan format gambar pada tindakan edit khusus, simpan salinan bernama baru, dan hindari resize foto.
+- Lengkapi pengaturan kualitas JPG, WebP, gambar ke PDF, serta kompresi PDF.
+- Bedakan penerapan otomatis saat konversi dengan tindakan watermark/bingkai tersendiri.
+
 ## 0.2.0 — 2026-12-14
 
 - Tambahkan pintasan Praktix di daftar aplikasi Linux serta hub pengaturan pada Linux/Windows.

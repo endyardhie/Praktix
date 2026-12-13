@@ -1,8 +1,8 @@
 #ifndef AppVersion
-#define AppVersion "0.2.0"
+#define AppVersion "0.3.0"
 #endif
 #ifndef AppFileVersion
-#define AppFileVersion "0.2.0.0"
+#define AppFileVersion "0.3.0.0"
 #endif
 #define AppId "{{A76BBA8F-5815-4D22-B548-9F562B0C8D71}"
 
@@ -77,4 +77,4 @@ begin
 end;
 
 [Messages]
-FinishedLabel=Praktix sudah terpasang.%n%nPilih gambar atau PDF di File Explorer, lalu klik kanan > Praktix. Pada Windows 11, pilih Show more options terlebih dahulu.%n%nAnda juga dapat membuka Praktix dari menu Start.
+FinishedLabel=Praktix sudah terpasang.%n%nPilih gambar atau PDF di File Explorer, lalu klik kanan > Praktix. Pada Windows 11, pilih Show more options terlebih dahulu.%n%nBuka Praktix dari menu Start untuk pengaturan watermark, bingkai, kualitas, dan uninstall. Pemrosesan file dilakukan melalui klik kanan.

@@ -1,18 +1,14 @@
-# Praktix 0.2.0 — Preview
+# Praktix 0.3.0 — Preview
 
-**File Beres. Kerja Praktis.**
+**Atur di aplikasi. Proses file melalui klik kanan.**
 
-Praktix kini hadir sebagai aplikasi yang bisa dicari di daftar aplikasi Linux atau menu Start Windows, sekaligus tetap dapat diakses lewat klik kanan.
+- Jendela Praktix kini hanya untuk pengaturan: Watermark, Bingkai, Gambar, PDF, dan Aplikasi. Pemilih file sumber dan tombol proses dihapus.
+- Menu klik kanan baru: Tambahkan Watermark dan Tambahkan Bingkai. Keduanya memakai format gambar sumber, mempertahankan dimensi foto, dan menyimpan salinan baru. Bingkai menambah dimensi di luar foto; JPEG tetap dikompresi ulang.
+- Pratinjau pengaturan pada ilustrasi contoh; tidak memilih, memproses, atau menyimpan file sumber.
+- Watermark mendukung teks/logo, sembilan posisi, skala, opasitas, warna teks, dan font opsional.
+- Bingkai warna polos dengan pengaturan ketebalan dan warna.
+- Kualitas JPG, WebP, AVIF, gambar ke PDF, dan kompresi PDF dapat diatur melalui aplikasi.
+- Opsi otomatis watermark/bingkai saat konversi tetap tersedia, nonaktif secara bawaan. Tindakan klik kanan khusus bekerja terlepas dari opsi otomatis tersebut.
+- Uninstall tetap tersedia di tab Aplikasi. Instalasi ulang mempertahankan konfigurasi sebelumnya.
 
-- Jendela utama: Konversi, Watermark, Bingkai, Kualitas, dan Aplikasi.
-- Watermark teks atau logo, dengan pilihan posisi, ukuran, opasitas, warna teks, dan font opsional.
-- Bingkai warna polos di luar foto tanpa memotong gambar.
-- Pengaturan tersimpan yang dipakai juga oleh menu klik kanan.
-- Uninstall melalui tab Aplikasi; Linux menyertakan aksi Hapus Praktix pada pintasan dan uninstaller lokal.
-- Migrasi opsional dari Convert-Image dan Nemo-Compress-PDF dengan `--replace-legacy`: pasang dan periksa Praktix dahulu, cadangkan berkas aplikasi lama yang dikenali, lalu lepas aplikasi lama.
-
-Watermark dan bingkai nonaktif secara bawaan. Keduanya berlaku pada konversi gambar, termasuk gambar ke PDF, dan tidak diterapkan pada kompresi PDF. High Quality lossless menjaga piksel hasil edit jika fitur edit diaktifkan.
-
-Konversi AVIF/JPG/PDF/PNG/WebP, kompresi PDF, batch, dan penyimpanan tanpa menimpa sumber tetap tersedia. Gambar ke PDF masih satu PDF per gambar.
-
-Linux Mint 22.x/Nemo dan Windows 10/11 x64. Installer Windows belum ditandatangani; ARM64 dan 32-bit belum didukung. Audio, video, OCR, dan penggabungan PDF masih dalam rencana.
+Linux Mint/Nemo dan Windows 10/11 x64. Installer Windows belum ditandatangani; ARM64 dan 32-bit belum didukung. Watermark/bingkai bukan untuk kompresi PDF; gambar ke PDF masih satu PDF per gambar. Audio, video, OCR, dan penggabungan PDF masih dalam rencana.

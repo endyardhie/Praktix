@@ -2,11 +2,11 @@
 
 ## Susunan aplikasi
 
-Mesin bersama ada di `src/convert.py`. `src/nemo_praktix.py` menambahkan menu kontekstual ke Nemo dan `src/desktop.py` menyediakan pemilih file. Windows membundel mesin yang sama melalui PyInstaller, disertai ekstensi Explorer native di `windows/context_menu.cpp`.
+Mesin bersama ada di `src/convert.py`. `src/nemo_praktix.py` menambahkan menu kontekstual ke Nemo dan `src/desktop.py` menyediakan jendela pengaturan saja. Windows membundel mesin yang sama melalui PyInstaller, disertai ekstensi Explorer native di `windows/context_menu.cpp`.
 
-Tanpa argumen, `praktix` membuka hub aplikasi dengan pengaturan, watermark, bingkai, dan uninstall. `praktix --settings` membuka tab pengaturan, `praktix --uninstall` membuka tab Aplikasi dengan tombol hapus, sedangkan `praktix --self-check` memeriksa dependensi tanpa layar. Linux memasang `io.github.endyardhie.Praktix.desktop` ke direktori `applications` pengguna dan menyimpan uninstaller mandiri di direktori aplikasi. Hapus melalui hub atau jalankan `python3 ~/.local/share/praktix/uninstall.py` jika memakai lokasi XDG bawaan.
+Tanpa argumen, `praktix` membuka pengaturan watermark, bingkai, kualitas gambar/PDF, dan uninstall. Tidak ada pemilih file sumber atau tombol proses dalam jendela ini. `praktix --settings` membuka tab pengaturan, `praktix --uninstall` membuka tab Aplikasi dengan tombol hapus, sedangkan `praktix --self-check` memeriksa dependensi tanpa layar. Linux memasang `io.github.endyardhie.Praktix.desktop` ke direktori `applications` pengguna dan menyimpan uninstaller mandiri di direktori aplikasi. Hapus melalui hub atau jalankan `python3 ~/.local/share/praktix/uninstall.py` jika memakai lokasi XDG bawaan.
 
-`watermark_enabled` dan `frame_enabled` nonaktif secara bawaan. Pengaturan edit berlaku setelah resize untuk seluruh konversi gambar; kompresi PDF tidak menerapkannya. Watermark mendukung teks atau logo gambar diam, sembilan posisi, opasitas, skala lebar, jarak tepi, dan font TTF/OTF opsional. Bingkai ditambahkan setelah watermark di luar gambar, dengan ketebalan persentase sisi pendek. Dimensi hasil termasuk bingkai dapat melebihi batas resize. Klaim lossless berlaku relatif terhadap piksel setelah edit jika fitur ini aktif. Simpan pengaturan melalui hub atau `convert.save_settings`; validasi dilakukan sebelum penggantian atomik, dan konfigurasi sebelumnya disalin ke `config.json.bak`.
+`watermark_enabled` dan `frame_enabled` mengatur penerapan otomatis saat konversi format, nonaktif secara bawaan. Menu khusus watermark/bingkai selalu menerapkan tindakan yang dipilih saja, tanpa mengikuti flag otomatis. Format asli dan dimensi foto dipertahankan; bingkai menambah dimensi, JPEG dikompresi ulang. Menu watermark memerlukan teks/logo tersimpan. Pratinjau di GUI memakai ilustrasi sintetis, tanpa membuka atau menerbitkan file sumber. Pengaturan edit berlaku setelah resize untuk seluruh konversi gambar; kompresi PDF tidak menerapkannya. Watermark mendukung teks atau logo gambar diam, sembilan posisi, opasitas, skala lebar, jarak tepi, dan font TTF/OTF opsional. Bingkai ditambahkan setelah watermark di luar gambar, dengan ketebalan persentase sisi pendek. Dimensi hasil termasuk bingkai dapat melebihi batas resize. Klaim lossless berlaku relatif terhadap piksel setelah edit jika fitur ini aktif. Simpan pengaturan melalui jendela pengaturan atau `convert.save_settings`; validasi dilakukan sebelum penggantian atomik, dan konfigurasi sebelumnya disalin ke `config.json.bak`.
 
 Lihat [panduan migrasi](migration.md) untuk `--replace-legacy`. Opsi itu hanya berlaku saat install, tidak bersama `--check` atau `--uninstall`.
 
@@ -18,9 +18,11 @@ Praktix menggunakan pypdf untuk optimasi struktur PDF dan Pillow untuk gambar ya
 praktix --format webp standard --no-gui -- '/path/foto.png'
 praktix --format pdf high --no-gui -- '/path/nota.jpg'
 praktix --format compress-pdf small --no-gui -- '/path/dokumen.pdf'
+praktix --format watermark high --no-gui -- '/path/foto.png'
+praktix --format frame high --no-gui -- '/path/foto.webp'
 ```
 
-Jika launcher belum masuk PATH, gunakan `~/.local/bin/praktix`. Tanpa argumen, launcher membuka pemilih gambar/PDF.
+Jika launcher belum masuk PATH, gunakan `~/.local/bin/praktix`. Tanpa argumen, launcher membuka pengaturan. Argumen proses dan request JSON digunakan oleh menu konteks; tidak ada tindakan proses file dari jendela pengaturan.
 
 Linux memakai paket `python-nemo` pada Mint atau `nemo-python` pada Ubuntu/Debian, `python3-gi`, `gir1.2-nemo-3.0`, `python3-pil`, `python3-tk`, `python3-reportlab`, `python3-pypdf`, `libavif-bin`, dan `zenity`.
 

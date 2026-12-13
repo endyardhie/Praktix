@@ -69,7 +69,7 @@ static std::string jsonString(const std::wstring& value) {
 }
 
 static HRESULT buildMenu(HMENU menu, UINT position, UINT first, UINT last, bool pdf = false) {
-    UINT count = pdf ? 3 : 15;
+    UINT count = pdf ? 3 : 17;
     if (last < first || last - first < count - 1) return E_FAIL;
     HMENU root = CreatePopupMenu();
     if (!root) return E_OUTOFMEMORY;
@@ -86,6 +86,9 @@ static HRESULT buildMenu(HMENU menu, UINT position, UINT first, UINT last, bool 
             AppendMenuW(quality, MF_STRING, first + f * 3 + p, presets[p]);
         AppendMenuW(root, MF_POPUP, (UINT_PTR)quality, formats[f]);
     }
+    AppendMenuW(root, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(root, MF_STRING, first + 15, L"Tambahkan Watermark");
+    AppendMenuW(root, MF_STRING, first + 16, L"Tambahkan Bingkai");
     }
     if (!InsertMenuW(menu, position, MF_BYPOSITION | MF_POPUP, (UINT_PTR)root, L"Praktix")) {
         DestroyMenu(root); return E_FAIL;
@@ -96,7 +99,7 @@ static HRESULT buildMenu(HMENU menu, UINT position, UINT first, UINT last, bool 
 static HRESULT launch(const std::vector<std::wstring>& paths, UINT command) {
     if (paths.empty()) return E_INVALIDARG;
     bool pdf = isPdf(paths.front());
-    if (command >= (pdf ? 3u : 15u)) return E_INVALIDARG;
+    if (command >= (pdf ? 3u : 17u)) return E_INVALIDARG;
     wchar_t module[MAX_PATH];
     DWORD size = GetModuleFileNameW(moduleHandle, module, MAX_PATH);
     if (!size || size >= MAX_PATH) return E_FAIL;
@@ -106,7 +109,9 @@ static HRESULT launch(const std::vector<std::wstring>& paths, UINT command) {
     if (GetFileAttributesW(app.c_str()) == INVALID_FILE_ATTRIBUTES) return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
     wchar_t temp[MAX_PATH], request[MAX_PATH];
     if (!GetTempPathW(MAX_PATH, temp) || !GetTempFileNameW(temp, L"cim", 0, request)) return E_FAIL;
-    std::string payload = "{\"format\":\"" + std::string(pdf ? "compress-pdf" : formatIds[command / 3]) + "\",\"mode\":\"" + presetIds[command % 3] + "\",\"files\":[";
+    const char* output = pdf ? "compress-pdf" : command == 15 ? "watermark" : command == 16 ? "frame" : formatIds[command / 3];
+    const char* mode = !pdf && command >= 15 ? "high" : presetIds[command % 3];
+    std::string payload = "{\"format\":\"" + std::string(output) + "\",\"mode\":\"" + mode + "\",\"files\":[";
     for (size_t i = 0; i < paths.size(); ++i) {
         if (i) payload += ',';
         payload += jsonString(paths[i]);
@@ -169,7 +174,7 @@ public:
         return result;
     }
     HRESULT STDMETHODCALLTYPE GetCommandString(UINT_PTR id, UINT flags, UINT*, LPSTR name, UINT count) override {
-        if (id >= 15) return E_INVALIDARG;
+        if (id >= (paths.empty() || !isPdf(paths.front()) ? 17u : 3u)) return E_INVALIDARG;
         if ((flags == GCS_VERBW || flags == GCS_HELPTEXTW) && name && count) {
             std::wstring text = flags == GCS_VERBW ? L"Praktix" + std::to_wstring(id) : L"Simpan hasil sebagai file baru";
             wcsncpy_s((wchar_t*)name, count, text.c_str(), _TRUNCATE);
@@ -233,9 +238,10 @@ int wmain(int argc, wchar_t** argv) {
     GlobalFree(drop);
     if (!selected) return 4;
     HMENU menu = CreatePopupMenu();
-    if (HRESULT_CODE(buildMenu(menu, 0, 20, 100)) != 15) return 5;
+    if (HRESULT_CODE(buildMenu(menu, 0, 20, 100)) != 17) return 5;
     HMENU root = GetSubMenu(menu, 0);
-    if (GetMenuItemCount(root) != 5) return 6;
+    if (GetMenuItemCount(root) != 8) return 6;
+    if (GetMenuItemID(root, 6) != 35 || GetMenuItemID(root, 7) != 36) return 19;
     for (UINT f = 0; f < 5; ++f) {
         HMENU sub = GetSubMenu(root, f);
         if (GetMenuItemCount(sub) != 3) return 7;

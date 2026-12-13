@@ -111,6 +111,15 @@ with tempfile.TemporaryDirectory(prefix='praktix-windows-') as temp:
     execute([app, '--format', 'png', 'high', '--no-gui', '--', photo])
     with Image.open(edit / 'foto-high-1.png') as result:
         assert result.getpixel((99, 79)) == (64, 0, 0, 255)
+    # Explicit context actions work with automatic conversion decorations disabled.
+    config.write_text(json.dumps({'watermark_text': 'Praktix', 'frame_width': 5}), encoding='utf-8')
+    for action, dimensions in [('watermark', (100, 80)), ('frame', (108, 88))]:
+        request = edit / 'action.json'
+        request.write_text(json.dumps({'format': action, 'mode': 'high', 'no_gui': True, 'files': [str(photo)]}), encoding='utf-8')
+        execute([app, '--request', request])
+        assert not request.exists()
+        with Image.open(edit / ('foto-' + action + '.png')) as result:
+            assert result.size == dimensions
     config.write_text('{"speed":8,"threads":1}', encoding='utf-8')
     execute([installer, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=' + str(install)])
     assert json.loads(config.read_text()) == {'speed': 8, 'threads': 1}

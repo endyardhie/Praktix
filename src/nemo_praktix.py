@@ -50,6 +50,11 @@ class PraktixMenu(GObject.GObject, Nemo.MenuProvider):
                 presets.append_item(child)
             format_item.set_submenu(presets)
             menu.append_item(format_item)
+        for action, label in (("watermark", "Tambahkan Watermark"), ("frame", "Tambahkan Bingkai")):
+            item = Nemo.MenuItem(name="Praktix::" + action, label=label,
+                                 tip="Gunakan pengaturan tersimpan; format dan resolusi foto dipertahankan, bingkai menambah dimensi")
+            item.connect("activate", self.activate, action, "high", tuple(paths))
+            menu.append_item(item)
         root.set_submenu(menu)
         return [root]
 

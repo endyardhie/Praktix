@@ -445,9 +445,21 @@ def encode_pdf(image, encoded, mode, cfg, progress):
                 raise RuntimeError("Verifikasi PDF gagal: decode gambar")
 
 
-def convert(source, mode, cfg, modern, progress, log, output_format="avif"):
+def convert(source, mode, cfg, modern, progress, log, output_format="avif", output_tag=None):
     if output_format == "compress-pdf":
         return compress_pdf(source, mode, cfg, progress, log)
+    if output_format in ("watermark", "frame"):
+        if source.suffix.lower() not in EXTENSIONS:
+            raise ValueError("Watermark dan bingkai hanya untuk gambar")
+        if mode != "high":
+            raise ValueError("Tindakan watermark/bingkai memakai resolusi asli (high)")
+        edits = dict(cfg, watermark_enabled=output_format == "watermark", frame_enabled=output_format == "frame")
+        if output_format == "watermark" and not edits["watermark_" + edits["watermark_type"]].strip():
+            raise ValueError("Isi teks atau pilih logo melalui Pengaturan Praktix terlebih dahulu")
+        original_format = source.suffix.lower().lstrip(".")
+        return convert(source, "high", edits, modern, progress, log,
+                       "jpg" if original_format == "jpeg" else original_format, output_tag=output_format)
+    output_tag = output_tag or mode
     if output_format not in ("avif", "jpg", "pdf", "png", "webp"):
         raise ValueError("Format output tidak didukung")
     if source.suffix.lower() not in EXTENSIONS or not source.is_file():
@@ -492,7 +504,7 @@ def convert(source, mode, cfg, modern, progress, log, output_format="avif"):
                 if (output_format == "png" or mode == "high") and check.convert("RGBA").tobytes() != image.convert("RGBA").tobytes():
                     raise RuntimeError("Verifikasi lossless gagal: piksel berubah; hasil tidak disimpan")
             progress.check()
-            return publish(encoded, source, mode, output_format), image.size
+            return publish(encoded, source, output_tag, output_format), image.size
         if output_format in ("jpg", "pdf"):
             # JPEG has no alpha channel; composite on white instead of discarding alpha.
             profile = image.info.get("icc_profile")
@@ -509,7 +521,7 @@ def convert(source, mode, cfg, modern, progress, log, output_format="avif"):
                     image = ImageCms.profileToProfile(image, ImageCms.ImageCmsProfile(io.BytesIO(profile)), srgb, outputMode="RGB")
                 encode_pdf(image, encoded, mode, cfg, progress)
                 progress.check()
-                return publish(encoded, source, mode, output_format), image.size
+                return publish(encoded, source, output_tag, output_format), image.size
             progress.update("Encoding JPG: " + source.name)
             image.save(encoded, format="JPEG", quality=cfg["jpg_" + mode + "_quality"],
                        subsampling=0 if mode == "high" else 2, optimize=True,
@@ -519,7 +531,7 @@ def convert(source, mode, cfg, modern, progress, log, output_format="avif"):
                 check.load()
                 if check.format != "JPEG" or check.size != image.size:
                     raise RuntimeError("Verifikasi JPG gagal")
-            target = publish(encoded, source, mode, output_format)
+            target = publish(encoded, source, output_tag, output_format)
             return target, image.size
         image.save(png, format="PNG", compress_level=1)
         run(encoder_args(mode, cfg, modern) + [str(png), str(encoded)], progress, log)
@@ -533,7 +545,7 @@ def convert(source, mode, cfg, modern, progress, log, output_format="avif"):
             if mode == "high" and check.convert("RGBA").tobytes() != image.convert("RGBA").tobytes():
                 raise RuntimeError("Verifikasi lossless gagal: piksel berubah; hasil tidak disimpan")
         progress.check()
-        target = publish(encoded, source, mode)
+        target = publish(encoded, source, output_tag)
     return target, image.size
 
 
@@ -631,14 +643,15 @@ def main():
         finally:
             request.unlink(missing_ok=True)
     parser = argparse.ArgumentParser(description="Praktix — konversi gambar dan kompresi PDF")
-    parser.add_argument("--format", choices=("avif", "jpg", "pdf", "png", "webp", "compress-pdf"), default="avif", dest="output_format")
+    parser.add_argument("--format", choices=("avif", "jpg", "pdf", "png", "webp", "compress-pdf", "watermark", "frame"), default="avif", dest="output_format")
     parser.add_argument("mode", choices=MODES)
     parser.add_argument("--no-gui", action="store_true")
     parser.add_argument("files", nargs="+")
     args = parser.parse_args()
     progress = None
     try:
-        required = (["avifenc", "avifdec"] if args.output_format == "avif" else []) + ([] if args.no_gui or windows() else ["zenity"])
+        encoding_avif = args.output_format == "avif" or (args.output_format in ("watermark", "frame") and any(Path(filename).suffix.lower() == ".avif" for filename in args.files))
+        required = (["avifenc", "avifdec"] if encoding_avif else []) + ([] if args.no_gui or windows() else ["zenity"])
         if any(Path(filename).suffix.lower() == ".avif" for filename in args.files) and "avifdec" not in required:
             required.append("avifdec")
         for tool in required:
@@ -652,7 +665,7 @@ def main():
                 raise RuntimeError("Dependensi PDF belum tersedia; jalankan ulang installer: " + str(exc))
         cfg = settings()
         modern = False
-        if args.output_format == "avif":
+        if encoding_avif:
             probe = subprocess.run([find_tool("avifenc"), "--help"], capture_output=True, text=True,
                                    encoding="utf-8", errors="replace", check=True, **process_options())
             modern = "--qcolor" in probe.stdout + probe.stderr

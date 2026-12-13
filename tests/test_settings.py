@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 import unittest
@@ -110,6 +111,68 @@ class SettingsTests(unittest.TestCase):
         with Image.open(self.root / 'input-high.png') as image:
             self.assertEqual(image.size, (108, 88))
 
+    def test_direct_actions_keep_format_resolution_and_apply_only_chosen_decoration(self):
+        cfg = dict(c.DEFAULTS, watermark_enabled=True, frame_enabled=True,
+                   watermark_text='Praktix', frame_width=5, standard_edge=10, small_edge=5)
+        for extension in ('png', 'jpg', 'webp'):
+            source = self.root / ('original.' + extension)
+            Image.new('RGB', (100, 80), 'blue').save(source)
+            original = source.read_bytes()
+            for action, size in [('watermark', (100, 80)), ('frame', (108, 88))]:
+                with self.subTest(extension=extension, action=action):
+                    target, actual = c.convert(source, 'high', cfg, False, c.Progress('high', 1, True), io.StringIO(), action)
+                    self.assertEqual(target.name, 'original-' + action + '.' + extension)
+                    self.assertEqual(actual, size)
+                    with Image.open(target) as result:
+                        self.assertEqual(result.size, size)
+                    self.assertEqual(source.read_bytes(), original)
+            with self.assertRaises(ValueError):
+                c.convert(source, 'small', cfg, False, c.Progress('small', 1, True), io.StringIO(), 'frame')
+        # Explicit actions work even when automatic decoration during conversion is off.
+        target, _ = c.convert(source, 'high', dict(cfg, frame_enabled=False, watermark_enabled=False), False,
+                              c.Progress('high', 1, True), io.StringIO(), 'frame')
+        self.assertEqual(target.name, 'original-frame-1.webp')
+
+    def test_direct_watermark_requires_configuration_without_publishing(self):
+        source = self.root / 'empty.png'; Image.new('RGB', (40, 30), 'blue').save(source)
+        with self.assertRaisesRegex(ValueError, 'Pengaturan Praktix'):
+            c.convert(source, 'high', c.DEFAULTS, False, c.Progress('high', 1, True), io.StringIO(), 'watermark')
+        self.assertFalse((self.root / 'empty-watermark.png').exists())
+        with self.assertRaisesRegex(ValueError, 'hanya untuk gambar'):
+            c.convert(self.root / 'document.pdf', 'high', c.DEFAULTS, False, c.Progress('high', 1, True), io.StringIO(), 'frame')
+
+    def test_plain_shortcut_only_opens_settings_and_never_runs_engine(self):
+        from unittest.mock import MagicMock
+        for args in ([], ['--settings'], ['--uninstall']):
+            root = MagicMock()
+            with patch.object(sys, 'argv', ['praktix', *args]), patch('tkinter.Tk', return_value=root), \
+                 patch.object(desktop, 'App') as app, patch.object(c, 'main') as process:
+                self.assertEqual(desktop.main(), 0)
+                app.assert_called_once_with(root, 'Aplikasi' if args == ['--uninstall'] else 'Watermark')
+                root.mainloop.assert_called_once()
+                process.assert_not_called()
+
+    @unittest.skipUnless(shutil.which('avifenc') and shutil.which('avifdec'), 'Real libavif CLI is not installed')
+    def test_direct_avif_actions_through_context_request_keep_avif_and_source(self):
+        source = self.root / 'original.png'; Image.new('RGB', (64, 40), 'steelblue').save(source)
+        probe = subprocess.run(['avifenc', '--help'], capture_output=True, text=True, encoding='utf-8', errors='replace', check=True)
+        modern = '--qcolor' in probe.stdout + probe.stderr
+        cfg = dict(c.DEFAULTS, speed=8, threads=1, watermark_text='Praktix', frame_width=5)
+        avif, _ = c.convert(source, 'high', cfg, modern, c.Progress('high', 1, True), io.StringIO(), 'avif')
+        original = avif.read_bytes()
+        c.save_settings(cfg)
+        for action, size in [('watermark', (64, 40)), ('frame', (68, 44))]:
+            request = self.root / 'request.json'
+            request.write_text(json.dumps({'format': action, 'mode': 'high', 'no_gui': True, 'files': [str(avif)]}), encoding='utf-8')
+            result = subprocess.run([sys.executable, str(ROOT / 'src/desktop.py'), '--request', str(request)], capture_output=True, text=True, encoding='utf-8', errors='replace')
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse(request.exists())
+            target = avif.with_name(avif.stem + '-' + action + '.avif')
+            decoded = self.root / 'decoded.png'
+            subprocess.run(['avifdec', str(target), str(decoded)], capture_output=True, check=True)
+            with Image.open(decoded) as image: self.assertEqual(image.size, size)
+            self.assertEqual(avif.read_bytes(), original)
+
 
 @unittest.skipIf(sys.platform == 'win32', 'Linux installer and migration only')
 class IntegrationTests(unittest.TestCase):
@@ -180,12 +243,21 @@ class DesktopTests(unittest.TestCase):
             try:
                 app = desktop.App(root)
                 root.update_idletasks()
-                self.assertEqual(len(app.book.tabs()), 5)
+                self.assertEqual(list(app.pages), ['Watermark', 'Bingkai', 'Gambar', 'PDF', 'Aplikasi'])
+                for method in ('start', 'pick', 'home'):
+                    self.assertFalse(hasattr(app, method))
+                self.assertIsNotNone(app.preview_size)
+                self.assertFalse((c.user_directory('config') / 'config.json').exists())
                 app.variable('frame_enabled').set(True)
                 app.variable('frame_width').set('4')
                 app.variable('watermark_enabled').set(True)
                 app.variable('watermark_text').set('Noken.id')
-                self.assertTrue(app.save())
+                app.book.select(app.pages['Bingkai'])
+                app.refresh_preview()
+                self.assertEqual(app.preview_size, (506, 346))
+                with patch('tkinter.messagebox.showerror') as error:
+                    self.assertTrue(app.save())
+                    error.assert_not_called()
                 self.assertTrue(c.settings()['frame_enabled'])
                 self.assertTrue(c.settings()['watermark_enabled'])
                 with patch('tkinter.messagebox.askyesno', return_value=True): app.reset()

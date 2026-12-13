@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.2.0/install-praktix.sh"><strong>Unduh untuk Linux</strong></a>
+  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.3.0/install-praktix.sh"><strong>Unduh untuk Linux</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.2.0/Praktix-0.2.0-Windows-x64-Setup.exe"><strong>Unduh untuk Windows</strong></a>
+  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.3.0/Praktix-0.3.0-Windows-x64-Setup.exe"><strong>Unduh untuk Windows</strong></a>
   &nbsp; · &nbsp;
   <a href="#mulai-menggunakan">Cara menggunakan</a>
   &nbsp; · &nbsp;
@@ -24,7 +24,7 @@
 
 ## Satu aplikasi untuk pekerjaan yang berulang
 
-Mengubah foto produk menjadi WebP, menyiapkan gambar AVIF untuk website, atau mengecilkan PDF sebelum dikirim—semuanya bisa dimulai dari tempat file Anda tersimpan. Pilih file, buka **Praktix**, lalu tentukan format dan kualitasnya.
+Mengubah foto produk menjadi WebP, menyiapkan gambar AVIF untuk website, atau mengecilkan PDF sebelum dikirim—semuanya bisa dimulai dari tempat file Anda tersimpan. Pilih file, **klik kanan → Praktix**, lalu tentukan tindakan dan kualitasnya.
 
 **File diproses di komputer Anda.** Tidak ada unggahan ke layanan konversi. Hasil disimpan sebagai file baru, sehingga file asli tetap tersimpan.
 
@@ -44,8 +44,8 @@ Keduanya kini dikembangkan dalam satu aplikasi dengan satu installer untuk masin
 | Kebutuhan | Praktix membantu Anda |
 | --- | --- |
 | **Mengubah format gambar** | Konversi JPG/JPEG, PNG, WebP, dan AVIF ke AVIF, JPG, PNG, WebP, atau PDF. |
-| **Memberi watermark** | Tambahkan teks atau logo, atur posisi, ukuran, warna teks, dan opasitas. |
-| **Menambahkan bingkai** | Beri bingkai warna polos tanpa memotong foto. |
+| **Memberi watermark** | Klik kanan → Praktix → Tambahkan Watermark. Gunakan teks atau logo dengan posisi, ukuran, warna teks, dan opasitas pilihan Anda. |
+| **Menambahkan bingkai** | Klik kanan → Praktix → Tambahkan Bingkai. Beri bingkai warna polos di luar foto tanpa memotongnya. |
 | **Mengatur aplikasi** | Buka Praktix dari daftar aplikasi untuk menyimpan preset, mengatur edit gambar, atau uninstall. |
 | **Mengecilkan PDF** | Optimalkan PDF dengan tiga pilihan kualitas. Teks tetap berupa teks, bukan diubah menjadi gambar. |
 | **Mengolah banyak file** | Proses beberapa gambar atau beberapa PDF dalam satu antrean. |
@@ -53,7 +53,9 @@ Keduanya kini dikembangkan dalam satu aplikasi dengan satu installer untuk masin
 | **Menjaga file asli** | Hasil disimpan terpisah; nama yang sama diberi nomor agar tidak tertimpa. |
 | **Melihat hasil pekerjaan** | Pantau progres, batalkan antrean, dan lihat ringkasan ukuran sebelum–sesudah. |
 
-**Watermark dan bingkai nonaktif secara bawaan.** Aktifkan melalui aplikasi, lalu simpan; pengaturan juga dipakai saat konversi gambar lewat klik kanan. Keduanya tidak diterapkan pada kompresi PDF.
+**Atur melalui pintasan, proses melalui klik kanan.** Menu Tambahkan Watermark dan Tambahkan Bingkai bekerja pada format gambar yang sama dengan sumber, tanpa mengecilkan foto; bingkai menambah dimensi di luar foto. JPEG tetap mengalami kompresi ulang. Hasil disimpan sebagai salinan baru.
+
+Watermark dan bingkai dapat pula diterapkan otomatis saat konversi format: aktifkan opsi **Terapkan juga saat konversi format gambar**, lalu simpan. Opsi otomatis ini nonaktif secara bawaan. Keduanya tidak diterapkan pada kompresi PDF.
 
 Konversi gambar ke PDF saat ini menghasilkan **satu PDF untuk setiap gambar**. Pilih kelompok gambar atau kelompok PDF secara terpisah.
 
@@ -74,14 +76,16 @@ Ukuran pada tabel adalah nilai bawaan yang dapat diubah di tab **Kualitas**. Ras
 3. **Klik kanan → Praktix**, lalu pilih tindakan dan kualitas.
 4. **Temukan hasilnya di folder yang sama**, berdampingan dengan file asli.
 
-Cari **Praktix** di daftar aplikasi Linux atau menu Start Windows. Jendela utamanya menyediakan tab **Konversi**, **Watermark**, **Bingkai**, **Kualitas**, dan **Aplikasi**. Simpan pengaturan untuk menggunakannya juga lewat klik kanan.
+Cari **Praktix** di daftar aplikasi Linux atau menu Start Windows untuk membuka **pengaturan saja**: tab **Watermark**, **Bingkai**, **Gambar**, **PDF**, dan **Aplikasi**. Di sini Anda mengatur dan menyimpan konfigurasi; seluruh konversi, kompresi, watermark, dan bingkai dijalankan dari klik kanan.
+
+Pratinjau menggunakan ilustrasi contoh untuk melihat posisi watermark dan bingkai. Tidak ada file sumber yang dipilih atau diproses dari jendela pengaturan. Pratinjau tidak menyimpan konfigurasi; klik **Simpan pengaturan** untuk menerapkannya.
 
 Untuk menghapus aplikasi, buka **Praktix → Aplikasi → Hapus Praktix**. Di Linux tersedia pula aksi **Hapus Praktix** pada pintasan aplikasi.
 
 <details>
 <summary><strong>Linux Mint Cinnamon / Nemo</strong></summary>
 
-Unduh [installer Linux](https://github.com/endyardhie/Praktix/releases/download/v0.2.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan:
+Unduh [installer Linux](https://github.com/endyardhie/Praktix/releases/download/v0.3.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan:
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -93,7 +97,7 @@ Gunakan akun desktop biasa. Installer akan meminta kata sandi administrator jika
 nemo -q
 ```
 
-Buka kembali Nemo untuk melihat menu **Praktix**. Pemilih file juga dapat dibuka dengan menjalankan `~/.local/bin/praktix`.
+Buka kembali Nemo untuk melihat menu **Praktix**. Pengaturan dapat dibuka dengan menjalankan `~/.local/bin/praktix`.
 
 Target utama adalah **Linux Mint 22.x dengan Nemo**. Ubuntu/Debian memerlukan Nemo; integrasi pengelola file lain belum tersedia.
 
@@ -102,7 +106,7 @@ Target utama adalah **Linux Mint 22.x dengan Nemo**. Ubuntu/Debian memerlukan Ne
 <details>
 <summary><strong>Windows 10/11 x64</strong></summary>
 
-Unduh [installer Windows](https://github.com/endyardhie/Praktix/releases/download/v0.2.0/Praktix-0.2.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Setelah selesai, akses Praktix dari klik kanan File Explorer atau menu Start.
+Unduh [installer Windows](https://github.com/endyardhie/Praktix/releases/download/v0.3.0/Praktix-0.3.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Setelah selesai, proses file dari klik kanan File Explorer. Menu Start membuka pengaturan Praktix.
 
 Pada Windows 11, buka **Show more options / Tampilkan opsi lainnya** jika menu Praktix belum terlihat.
 
@@ -119,7 +123,7 @@ Praktix akan dikembangkan menjadi alat bantu file yang lebih lengkap. **Fitur di
 | **Konversi & kompresi audio** | Ubah format suara dan perkecil ukurannya, dengan pilihan format seperti MP3, AAC/M4A, Opus, FLAC, dan WAV. |
 | **PDF lebih lengkap** | Gabungkan gambar menjadi satu PDF, gabung/pisah PDF, ambil halaman, dan ubah PDF menjadi gambar. |
 | **Ukuran & preset sendiri** | Atur dimensi, simpan pengaturan favorit, dan sesuaikan hasil dengan kebutuhan berbagi atau unggah. |
-| **Pratinjau hasil** | Bandingkan tampilan dan perkiraan ukuran sebelum menyimpan. |
+| **Perbandingan kompresi** | Bandingkan kualitas dan ukuran hasil kompresi; pratinjau ilustrasi watermark/bingkai sudah tersedia. |
 | **Video & ekstraksi audio** | Konversi dan kompres video, serta ambil suara dari video melalui modul tambahan. |
 | **OCR dokumen** | Bantu mengubah hasil pindai menjadi dokumen dengan teks yang dapat dicari. |
 

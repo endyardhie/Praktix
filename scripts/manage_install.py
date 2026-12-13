@@ -40,8 +40,8 @@ def desktop_command(path, *arguments):
 def desktop_entry(launcher, icon):
     return '\n'.join([
         '[Desktop Entry]', 'Type=Application', 'Name=Praktix',
-        'GenericName=Konversi Gambar dan Kompres PDF',
-        'Comment=File Beres. Kerja Praktis. — Konversi, watermark, bingkai, dan pengaturan',
+        'GenericName=Pengaturan Praktix',
+        'Comment=Atur watermark, bingkai, dan kualitas. Proses file melalui klik kanan.',
         'Exec=' + desktop_command(launcher), 'Icon=' + str(icon).replace('\\', '\\\\'),
         'Terminal=false', 'Categories=Graphics;Utility;',
         'Keywords=Praktix;gambar;image;PDF;convert;compress;watermark;bingkai;',
