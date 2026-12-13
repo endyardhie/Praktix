@@ -1,0 +1,20 @@
+{
+  "speed": 0,
+  "threads": 4,
+  "standard_edge": 1920,
+  "standard_quality": 60,
+  "small_edge": 1280,
+  "small_quality": 40,
+  "jpg_high_quality": 95,
+  "jpg_standard_quality": 85,
+  "jpg_small_quality": 70,
+  "pdf_high_quality": 95,
+  "pdf_standard_quality": 85,
+  "pdf_small_quality": 70,
+  "webp_standard_quality": 80,
+  "webp_small_quality": 60,
+  "compress_standard_dpi": 150,
+  "compress_small_dpi": 96,
+  "compress_standard_quality": 80,
+  "compress_small_quality": 60
+}

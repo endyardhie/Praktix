@@ -1,0 +1,4 @@
+LIBRARY PraktixShell
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

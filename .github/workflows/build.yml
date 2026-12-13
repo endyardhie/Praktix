@@ -1,0 +1,78 @@
+name: Build, test, and package Praktix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libavif-bin
+          python -m pip install -r requirements.txt
+      - name: Verify generated installer and run tests
+        run: |
+          bash -n install-praktix.sh uninstall.sh scripts/install.template.sh
+          python scripts/build_installer.py --check
+          python -m unittest discover -s tests -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Praktix-Linux
+          path: install-praktix.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Build, test, and package Windows
+        shell: pwsh
+        run: ./windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Praktix-Windows-x64
+          path: dist/Praktix-*-Windows-x64-Setup.exe
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Praktix-*
+          merge-multiple: true
+          path: release-files
+      - name: Publish new version after both platforms pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -c 'import json; print(json.load(open("windows/version.json"))["version"])')"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists; keeping its assets unchanged."
+            exit 0
+          fi
+          gh release create "v$version" release-files/* \
+            --target "${{ github.sha }}" \
+            --title "Praktix $version — Preview" \
+            --notes-file docs/release-notes.md --prerelease
