@@ -158,7 +158,8 @@ class SettingsTests(unittest.TestCase):
         probe = subprocess.run(['avifenc', '--help'], capture_output=True, text=True, encoding='utf-8', errors='replace', check=True)
         modern = '--qcolor' in probe.stdout + probe.stderr
         cfg = dict(c.DEFAULTS, speed=8, threads=1, watermark_text='Praktix', frame_width=5)
-        avif, _ = c.convert(source, 'high', cfg, modern, c.Progress('high', 1, True), io.StringIO(), 'avif')
+        with (self.root / 'codec.log').open('w', encoding='utf-8') as log:
+            avif, _ = c.convert(source, 'high', cfg, modern, c.Progress('high', 1, True), log, 'avif')
         original = avif.read_bytes()
         c.save_settings(cfg)
         for action, size in [('watermark', (64, 40)), ('frame', (68, 44))]:
