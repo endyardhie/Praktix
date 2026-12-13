@@ -1,13 +1,18 @@
-# Praktix 0.1.0 — Preview
+# Praktix 0.2.0 — Preview
 
-Rilis awal gabungan konversi gambar dan kompresi PDF.
+**File Beres. Kerja Praktis.**
 
-- Input gambar: JPG/JPEG, PNG, WebP, AVIF.
-- Output gambar: AVIF, JPG, PDF, PNG, WebP.
-- Kompresi PDF: High Quality, Standard, Small Size; batch dan teks tidak dirasterisasi.
-- Linux/Nemo dan Windows 10/11 x64, dengan UI pemilih file serta menu klik kanan adaptif.
-- Semua hasil disimpan sebagai file baru. Kompresi PDF tidak menambah ukuran: bila optimasi tidak lebih kecil, digunakan salinan sumber.
+Praktix kini hadir sebagai aplikasi yang bisa dicari di daftar aplikasi Linux atau menu Start Windows, sekaligus tetap dapat diakses lewat klik kanan.
 
-Windows Setup disertakan hanya setelah pengujian build, konversi, kompresi, menu native/COM, install/update/uninstall berhasil di CI. Installer belum ditandatangani. Uji dahulu dengan salinan dokumen; Windows ARM64 dan 32-bit belum didukung.
+- Jendela utama: Konversi, Watermark, Bingkai, Kualitas, dan Aplikasi.
+- Watermark teks atau logo, dengan pilihan posisi, ukuran, opasitas, warna teks, dan font opsional.
+- Bingkai warna polos di luar foto tanpa memotong gambar.
+- Pengaturan tersimpan yang dipakai juga oleh menu klik kanan.
+- Uninstall melalui tab Aplikasi; Linux menyertakan aksi Hapus Praktix pada pintasan dan uninstaller lokal.
+- Migrasi opsional dari Convert-Image dan Nemo-Compress-PDF dengan `--replace-legacy`: pasang dan periksa Praktix dahulu, cadangkan berkas aplikasi lama yang dikenali, lalu lepas aplikasi lama.
 
-Belum termasuk gabung/pisah PDF, OCR, audio, atau video. Baca README untuk batasan format dan preset.
+Watermark dan bingkai nonaktif secara bawaan. Keduanya berlaku pada konversi gambar, termasuk gambar ke PDF, dan tidak diterapkan pada kompresi PDF. High Quality lossless menjaga piksel hasil edit jika fitur edit diaktifkan.
+
+Konversi AVIF/JPG/PDF/PNG/WebP, kompresi PDF, batch, dan penyimpanan tanpa menimpa sumber tetap tersedia. Gambar ke PDF masih satu PDF per gambar.
+
+Linux Mint 22.x/Nemo dan Windows 10/11 x64. Installer Windows belum ditandatangani; ARM64 dan 32-bit belum didukung. Audio, video, OCR, dan penggabungan PDF masih dalam rencana.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 — 2026-12-14
+
+- Tambahkan pintasan Praktix di daftar aplikasi Linux serta hub pengaturan pada Linux/Windows.
+- Sediakan watermark teks/logo, posisi, skala, opasitas, warna, dan font opsional.
+- Tambahkan bingkai warna polos tanpa memotong gambar.
+- Simpan pengaturan secara atomik; menu klik kanan memakai konfigurasi yang sama.
+- Tambahkan tombol uninstall di aplikasi dan aksi Hapus Praktix pada pintasan Linux.
+- Bundel uninstaller lokal yang tetap tersedia tanpa mengunduh installer kembali.
+- Tambahkan migrasi `--replace-legacy` dengan pemeriksaan Praktix, identifikasi berkas, dan backup.
+- Pertahankan dokumen asli, hasil, konfigurasi, log, dan dependensi bersama saat uninstall/migrasi.
+
 ## 0.1.0 — 2026-12-14
 
 - Gabungkan konversi gambar dan kompresi PDF dengan nama Praktix.

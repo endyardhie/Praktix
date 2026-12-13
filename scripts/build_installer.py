@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
 """Build the downloadable installer from the versioned source files."""
 import argparse
+import base64
 from pathlib import Path
 import pprint
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def render():
+def build_assets():
     assets = {name: (ROOT / 'src' / name).read_text()
               for name in ('convert.py', 'nemo_praktix.py', 'config.json', 'desktop.py')}
+    assets['logo.png'] = base64.b64encode((ROOT / 'assets/branding/logo.png').read_bytes()).decode('ascii')
+    assets['uninstall.py'] = (ROOT / 'scripts/manage_install.py').read_text() + '\n\nif __name__ == "__main__":\n    manage({}, "uninstall")\n'
+    assets['migrate_legacy.py'] = (ROOT / 'scripts/migrate_legacy.py').read_text()
+    return assets
+
+
+def render():
+    assets = build_assets()
     template = (ROOT / 'scripts/install.template.sh').read_text()
     manager = (ROOT / 'scripts/manage_install.py').read_text()
-    return template.replace('__MANAGER__', manager).replace('__ASSETS__', 'ASSETS = ' + pprint.pformat(assets, width=100))
+    return template.replace('__MANAGER__', manager).replace('__ASSETS__', 'ASSETS = ' + pprint.pformat(assets, width=100)).replace('__REPLACE_LEGACY__', 'sys.argv[2] == "1"')
 
 
 if __name__ == '__main__':

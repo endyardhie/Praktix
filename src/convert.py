@@ -20,7 +20,7 @@ _vendor = Path(__file__).resolve().parent / "vendor"
 if _vendor.is_dir():
     sys.path.insert(0, str(_vendor))
 
-from PIL import Image, ImageOps, ImageCms
+from PIL import Image, ImageOps, ImageCms, ImageDraw, ImageFont
 
 DEFAULTS = {"speed": 0, "threads": 4, "standard_edge": 1920,
             "standard_quality": 60, "small_edge": 1280, "small_quality": 40, "jpg_high_quality": 95,
@@ -28,7 +28,16 @@ DEFAULTS = {"speed": 0, "threads": 4, "standard_edge": 1920,
             "pdf_high_quality": 95, "pdf_standard_quality": 85, "pdf_small_quality": 70,
             "webp_standard_quality": 80, "webp_small_quality": 60,
             "compress_standard_dpi": 150, "compress_small_dpi": 96,
-            "compress_standard_quality": 80, "compress_small_quality": 60}
+            "compress_standard_quality": 80, "compress_small_quality": 60,
+            "watermark_enabled": False, "watermark_type": "text",
+            "watermark_text": "", "watermark_logo": "", "watermark_font": "",
+            "watermark_color": "#FFFFFF", "watermark_opacity": 45,
+            "watermark_scale": 25, "watermark_margin": 3,
+            "watermark_position": "bottom-right", "frame_enabled": False,
+            "frame_width": 2, "frame_color": "#FFFFFF"}
+POSITIONS = {"top-left": "Kiri atas", "top-center": "Tengah atas", "top-right": "Kanan atas",
+             "center-left": "Kiri tengah", "center": "Tengah", "center-right": "Kanan tengah",
+             "bottom-left": "Kiri bawah", "bottom-center": "Tengah bawah", "bottom-right": "Kanan bawah"}
 MODES = {"high": "High Quality", "standard": "Standard", "small": "Small Size"}
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -70,6 +79,12 @@ def window_icon(window):
     icon = bundle / "app.ico"
     if icon.is_file():
         window.iconbitmap(str(icon))
+    else:
+        icon = bundle / "logo.png"
+        if icon.is_file():
+            import tkinter as tk
+            window._praktix_icon = tk.PhotoImage(file=str(icon)).subsample(8)
+            window.iconphoto(True, window._praktix_icon)
 
 
 def message(text, error=False):
@@ -93,22 +108,121 @@ def settings():
     config = user_directory("config") / "config.json"
     result = DEFAULTS.copy()
     if config.exists():
-        result.update(json.loads(config.read_text(encoding="utf-8")))
+        saved = json.loads(config.read_text(encoding="utf-8"))
+        if not isinstance(saved, dict):
+            raise ValueError("Konfigurasi harus berupa objek JSON")
+        result.update(saved)
+    result = validate_settings(result)
+    result["threads"] = min(result["threads"], os.cpu_count() or 1)
+    return result
+
+
+def validate_settings(values):
+    result = dict(DEFAULTS, **values)
     limits = {"speed": (0, 10), "threads": (1, 64), "standard_edge": (1, 16384),
               "small_edge": (1, 16384), "standard_quality": (1, 99), "small_quality": (1, 99), "jpg_high_quality": (1, 95),
               "jpg_standard_quality": (1, 95), "jpg_small_quality": (1, 95), "pdf_high_quality": (1, 95),
               "pdf_standard_quality": (1, 95), "pdf_small_quality": (1, 95), "webp_standard_quality": (1, 100),
               "webp_small_quality": (1, 100), "compress_standard_dpi": (36, 600),
               "compress_small_dpi": (36, 600), "compress_standard_quality": (1, 95),
-              "compress_small_quality": (1, 95)}
+              "compress_small_quality": (1, 95), "watermark_opacity": (1, 100),
+              "watermark_scale": (1, 90), "watermark_margin": (0, 20), "frame_width": (1, 20)}
     for key, (low, high) in limits.items():
         value = result[key]
         if type(value) is not int or not low <= value <= high:
             raise ValueError("Pengaturan tidak valid: " + key)
     if result["small_edge"] > result["standard_edge"]:
         raise ValueError("small_edge harus <= standard_edge")
-    result["threads"] = min(result["threads"], os.cpu_count() or 1)
+    for key in ("watermark_enabled", "frame_enabled"):
+        if type(result[key]) is not bool:
+            raise ValueError("Pengaturan harus ya/tidak: " + key)
+    if result["watermark_type"] not in ("text", "logo") or result["watermark_position"] not in POSITIONS:
+        raise ValueError("Jenis atau posisi watermark tidak valid")
+    for key in ("watermark_color", "frame_color"):
+        if not isinstance(result[key], str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", result[key]):
+            raise ValueError("Warna harus dalam bentuk #RRGGBB: " + key)
+    for key in ("watermark_text", "watermark_logo", "watermark_font"):
+        if not isinstance(result[key], str) or any(ord(char) < 32 for char in result[key]):
+            raise ValueError("Teks atau lokasi file tidak valid: " + key)
+    if len(result["watermark_text"]) > 200:
+        raise ValueError("Teks watermark maksimal 200 karakter")
+    if result["watermark_enabled"] and not result["watermark_" + result["watermark_type"]].strip():
+        raise ValueError("Isi teks atau pilih logo untuk watermark")
     return result
+
+
+def save_settings(values):
+    """Validate first, then replace atomically; keep the previous file as a backup."""
+    values = validate_settings(values)
+    config = user_directory("config") / "config.json"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, name = tempfile.mkstemp(prefix=".settings-", dir=config.parent)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            json.dump(values, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+        if config.exists():
+            shutil.copy2(config, config.with_suffix(".json.bak"))
+        os.replace(name, config)
+    finally:
+        Path(name).unlink(missing_ok=True)
+    return values
+
+
+def watermark_font(size, cfg):
+    if cfg.get("watermark_font"):
+        return ImageFont.truetype(cfg["watermark_font"], size)
+    import reportlab
+    candidates = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts/segoeui.ttf",
+                  Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+                  Path(reportlab.__file__).parent / "fonts/Vera.ttf"]
+    for candidate in candidates:
+        if candidate.is_file():
+            return ImageFont.truetype(str(candidate), size)
+    raise ValueError("Font watermark tidak ditemukan; pilih file font TTF/OTF di pengaturan")
+
+
+def apply_edits(image, cfg):
+    """Apply opt-in image decoration after resizing; never used by PDF compression."""
+    if not cfg.get("watermark_enabled") and not cfg.get("frame_enabled"):
+        return image
+    profile = image.info.get("icc_profile")
+    image = image.convert("RGBA")
+    if cfg.get("watermark_enabled"):
+        width, height = image.size
+        margin = round(min(width, height) * cfg["watermark_margin"] / 100)
+        max_w = min(max(1, round(width * cfg["watermark_scale"] / 100)), max(1, width - margin * 2))
+        max_h = max(1, height - margin * 2)
+        if cfg["watermark_type"] == "logo":
+            with Image.open(cfg["watermark_logo"]) as original:
+                if getattr(original, "n_frames", 1) != 1:
+                    raise ValueError("Logo watermark harus gambar diam")
+                mark = ImageOps.exif_transpose(original).convert("RGBA")
+            ratio = min(max_w / mark.width, max_h / mark.height)
+            mark = mark.resize((max(1, round(mark.width * ratio)), max(1, round(mark.height * ratio))), Image.Resampling.LANCZOS)
+        else:
+            text = cfg["watermark_text"].strip()
+            if not text:
+                raise ValueError("Teks watermark belum diisi")
+            font = watermark_font(max(12, min(256, round(width / 20))), cfg)
+            box = font.getbbox(text)
+            mark = Image.new("RGBA", (max(1, box[2] - box[0] + 4), max(1, box[3] - box[1] + 4)))
+            ImageDraw.Draw(mark).text((2 - box[0], 2 - box[1]), text, font=font, fill=cfg["watermark_color"])
+            ratio = min(max_w / mark.width, max_h / mark.height)
+            mark = mark.resize((max(1, round(mark.width * ratio)), max(1, round(mark.height * ratio))), Image.Resampling.LANCZOS)
+        alpha = mark.getchannel("A").point(lambda value: round(value * cfg["watermark_opacity"] / 100))
+        mark.putalpha(alpha)
+        position = cfg["watermark_position"]
+        x = margin if position.endswith("left") else width - margin - mark.width if position.endswith("right") else (width - mark.width) // 2
+        y = margin if position.startswith("top") else height - margin - mark.height if position.startswith("bottom") else (height - mark.height) // 2
+        image.alpha_composite(mark, (x, y))
+    if cfg.get("frame_enabled"):
+        border = max(1, round(min(image.size) * cfg["frame_width"] / 100))
+        image = ImageOps.expand(image, border=border, fill=cfg["frame_color"])
+    image.info.clear()
+    if profile:
+        image.info["icc_profile"] = profile
+    return image
 
 
 class Progress:
@@ -358,7 +472,7 @@ def convert(source, mode, cfg, modern, progress, log, output_format="avif"):
                 raise ValueError("AVIF di atas 8-bit dilewati pada High Quality lossless")
             input_source = temp / "decoded-input.png"
             run(["avifdec", "--depth", "8", str(source), str(input_source)], progress, log)
-        image = prepare(input_source, mode, cfg, output_format)
+        image = apply_edits(prepare(input_source, mode, cfg, output_format), cfg)
         png, encoded, decoded = temp / "input.png", temp / ("output." + output_format), temp / "check.png"
         if output_format in ("png", "webp"):
             progress.update("Encoding " + output_format.upper() + ": " + source.name)

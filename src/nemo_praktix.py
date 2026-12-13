@@ -38,16 +38,12 @@ class PraktixMenu(GObject.GObject, Nemo.MenuProvider):
         for output_format, format_label in (("avif", "Avif"), ("jpg", "Jpg"), ("pdf", "Pdf"), ("png", "Png"), ("webp", "Webp")):
             format_item = Nemo.MenuItem(name="Praktix::" + output_format, label=format_label, tip="Konversi ke " + format_label)
             presets = Nemo.Menu()
-            tips = {
-                "avif": ("Lossless 8-bit, resolusi asli; hasil diverifikasi",
-                         "Maks. 1920 px, kualitas AVIF 60", "Maks. 1280 px, kualitas AVIF 40"),
-                "jpg": ("Resolusi asli, kualitas JPG 95 (lossy)",
-                        "Maks. 1920 px, kualitas JPG 85", "Maks. 1280 px, kualitas JPG 70"),
-                "pdf": ("Satu gambar per PDF, resolusi asli, kualitas 95",
-                        "Satu gambar per PDF, maks. 1920 px, kualitas 85", "Satu gambar per PDF, maks. 1280 px, kualitas 70"),
-                "png": ("Lossless 8-bit, resolusi asli", "Lossless setelah resize, maks. 1920 px", "Lossless setelah resize, maks. 1280 px"),
-                "webp": ("Lossless 8-bit, resolusi asli", "Maks. 1920 px, kualitas WebP 80", "Maks. 1280 px, kualitas WebP 60"),
-            }
+            high_tip = "Resolusi asli; lossless untuk gambar 8-bit yang didukung"
+            if output_format in ("jpg", "pdf"):
+                high_tip = "Resolusi asli; kompresi gambar lossy"
+            tips = {output_format: (high_tip + "; mengikuti pengaturan watermark/bingkai",
+                                    "Mengikuti preset Standard dan pengaturan edit tersimpan",
+                                    "Mengikuti preset Small Size dan pengaturan edit tersimpan")}
             for (mode, label), tip in zip((("high", "High Quality"), ("standard", "Standard"), ("small", "Small Size")), tips[output_format]):
                 child = Nemo.MenuItem(name="Praktix::" + output_format + "::" + mode, label=label, tip=tip)
                 child.connect("activate", self.activate, output_format, mode, tuple(paths))

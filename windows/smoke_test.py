@@ -18,6 +18,7 @@ def execute(command, **kwargs):
 
 
 def check_app(app, folder):
+    execute([app, '--self-check'])
     # Multi-image UTF-8 requests use the same protocol as the Explorer extension.
     sources = []
     for name in ('foto ü & [1].png', 'gambar 日本語.png'):
@@ -93,6 +94,23 @@ with tempfile.TemporaryDirectory(prefix='praktix-windows-') as temp:
     outputs = [p for p in folder.iterdir() if '-high.' in p.name or '-standard.' in p.name or '-small.' in p.name]
     assert len(outputs) == 36
     config = Path(os.environ['LOCALAPPDATA']) / 'Praktix/config/config.json'
+    # Test the frozen app's shared settings and bundled font, not only source imports.
+    edit = folder / 'Watermark dan bingkai'; edit.mkdir()
+    photo = edit / 'foto.png'; Image.new('RGB', (100, 80), 'black').save(photo)
+    config.write_text(json.dumps({'watermark_enabled': True, 'watermark_text': 'Praktix ü',
+        'watermark_opacity': 100, 'frame_enabled': True, 'frame_width': 5}), encoding='utf-8')
+    execute([app, '--format', 'png', 'high', '--no-gui', '--', photo])
+    with Image.open(edit / 'foto-high.png') as result:
+        assert result.size == (108, 88)
+        assert result.getpixel((0, 0))[:3] == (255, 255, 255)
+        assert result.crop((4, 4, 104, 84)).convert('RGB').getbbox() is not None
+    logo = edit / 'logo.png'; Image.new('RGBA', (20, 10), (255, 0, 0, 128)).save(logo)
+    config.write_text(json.dumps({'watermark_enabled': True, 'watermark_type': 'logo',
+        'watermark_logo': str(logo), 'watermark_opacity': 50, 'watermark_margin': 0,
+        'watermark_scale': 20}), encoding='utf-8')
+    execute([app, '--format', 'png', 'high', '--no-gui', '--', photo])
+    with Image.open(edit / 'foto-high-1.png') as result:
+        assert result.getpixel((99, 79)) == (64, 0, 0, 255)
     config.write_text('{"speed":8,"threads":1}', encoding='utf-8')
     execute([installer, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/DIR=' + str(install)])
     assert json.loads(config.read_text()) == {'speed': 8, 'threads': 1}

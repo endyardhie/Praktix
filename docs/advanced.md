@@ -4,6 +4,12 @@
 
 Mesin bersama ada di `src/convert.py`. `src/nemo_praktix.py` menambahkan menu kontekstual ke Nemo dan `src/desktop.py` menyediakan pemilih file. Windows membundel mesin yang sama melalui PyInstaller, disertai ekstensi Explorer native di `windows/context_menu.cpp`.
 
+Tanpa argumen, `praktix` membuka hub aplikasi dengan pengaturan, watermark, bingkai, dan uninstall. `praktix --settings` membuka tab pengaturan, `praktix --uninstall` membuka tab Aplikasi dengan tombol hapus, sedangkan `praktix --self-check` memeriksa dependensi tanpa layar. Linux memasang `io.github.endyardhie.Praktix.desktop` ke direktori `applications` pengguna dan menyimpan uninstaller mandiri di direktori aplikasi. Hapus melalui hub atau jalankan `python3 ~/.local/share/praktix/uninstall.py` jika memakai lokasi XDG bawaan.
+
+`watermark_enabled` dan `frame_enabled` nonaktif secara bawaan. Pengaturan edit berlaku setelah resize untuk seluruh konversi gambar; kompresi PDF tidak menerapkannya. Watermark mendukung teks atau logo gambar diam, sembilan posisi, opasitas, skala lebar, jarak tepi, dan font TTF/OTF opsional. Bingkai ditambahkan setelah watermark di luar gambar, dengan ketebalan persentase sisi pendek. Dimensi hasil termasuk bingkai dapat melebihi batas resize. Klaim lossless berlaku relatif terhadap piksel setelah edit jika fitur ini aktif. Simpan pengaturan melalui hub atau `convert.save_settings`; validasi dilakukan sebelum penggantian atomik, dan konfigurasi sebelumnya disalin ke `config.json.bak`.
+
+Lihat [panduan migrasi](migration.md) untuk `--replace-legacy`. Opsi itu hanya berlaku saat install, tidak bersama `--check` atau `--uninstall`.
+
 Praktix menggunakan pypdf untuk optimasi struktur PDF dan Pillow untuk gambar yang aman diolah ulang. Tidak diperlukan Ghostscript untuk modul kompres PDF. Identitas aplikasi dan CLSID Windows berbeda dari Convert Image agar pemasangan/uninstall tidak menghapus milik aplikasi lama.
 
 ## CLI

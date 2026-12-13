@@ -20,13 +20,13 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libavif-bin
+          sudo apt-get install -y libavif-bin xvfb python3-tk
           python -m pip install -r requirements.txt
       - name: Verify generated installer and run tests
         run: |
           bash -n install-praktix.sh uninstall.sh scripts/install.template.sh
           python scripts/build_installer.py --check
-          python -m unittest discover -s tests -v
+          xvfb-run -a python -m unittest discover -s tests -v
       - uses: actions/upload-artifact@v4
         with:
           name: Praktix-Linux

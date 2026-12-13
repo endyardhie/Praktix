@@ -24,7 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Pengujian gagal' }
 
 python windows/write_version_info.py
 if ($LASTEXITCODE -ne 0) { throw 'Pembuatan metadata versi gagal' }
-python -m PyInstaller --noconfirm --clean --windowed --onedir --name Praktix --paths src --icon assets/branding/app.ico --version-file build/version/app-version.txt --add-data "assets/branding/app.ico;." --add-binary "$tools/avifenc.exe;tools" --add-binary "$tools/avifdec.exe;tools" --add-binary "$tools/*.dll;tools" --hidden-import PIL.ImageCms --collect-all reportlab --collect-all pypdf --copy-metadata Pillow --copy-metadata reportlab --copy-metadata pypdf windows/app.py
+python -m PyInstaller --noconfirm --clean --windowed --onedir --name Praktix --paths src --icon assets/branding/app.ico --version-file build/version/app-version.txt --add-data "assets/branding/app.ico;." --add-data "assets/branding/logo.png;." --add-binary "$tools/avifenc.exe;tools" --add-binary "$tools/avifdec.exe;tools" --add-binary "$tools/*.dll;tools" --hidden-import PIL.ImageCms --collect-all reportlab --collect-all pypdf --copy-metadata Pillow --copy-metadata reportlab --copy-metadata pypdf windows/app.py
 if ($LASTEXITCODE -ne 0) { throw 'Build aplikasi gagal' }
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"

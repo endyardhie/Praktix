@@ -23,6 +23,7 @@ def load(name, path):
 
 converter = load('converter', ROOT / 'src/convert.py')
 manager = load('manager', ROOT / 'scripts/manage_install.py')
+builder = load('builder', ROOT / 'scripts/build_installer.py')
 
 
 class ImageTests(unittest.TestCase):
@@ -129,8 +130,7 @@ class InstallTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.assets = {name: (ROOT / 'src' / name).read_text()
-                       for name in ('convert.py', 'nemo_praktix.py', 'config.json', 'desktop.py')}
+        self.assets = builder.build_assets()
         self.env = patch.dict(os.environ, XDG_DATA_HOME=str(self.root / 'data'), XDG_CONFIG_HOME=str(self.root / 'config'))
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -146,12 +146,18 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(json.loads(config.read_text()), {'speed': 4})
         self.assertEqual(len(list((self.root / 'data/praktix-backups').glob('*/convert.py'))), 1)
         self.assertTrue(os.access(self.root / '.local/bin/praktix', os.X_OK))
-        self.assertTrue(os.access(self.root / '.local/bin/praktix', os.X_OK))
+        entry = self.root / 'data/applications/io.github.endyardhie.Praktix.desktop'
+        self.assertIn('Actions=Settings;Uninstall;', entry.read_text())
+        self.assertIn('--uninstall', entry.read_text())
+        self.assertTrue((self.root / 'data/praktix/uninstall.py').is_file())
+        self.assertEqual((self.root / 'data/praktix/logo.png').read_bytes(), (ROOT / 'assets/branding/logo.png').read_bytes())
         manager.manage(self.assets, 'uninstall')
         self.assertTrue(config.exists())
         self.assertFalse((self.root / 'data/praktix/convert.py').exists())
         self.assertFalse((self.root / 'data/nemo-python/extensions/nemo_praktix.py').exists())
-        self.assertFalse((self.root / '.local/bin/praktix').exists())
+        self.assertFalse(entry.exists())
+        self.assertFalse((self.root / 'data/praktix/uninstall.py').exists())
+        self.assertFalse((self.root / 'data/praktix/logo.png').exists())
         self.assertFalse((self.root / '.local/bin/praktix').exists())
 
     def test_write_failure_rolls_back_prior_file(self):

@@ -1,8 +1,8 @@
 #ifndef AppVersion
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #endif
 #ifndef AppFileVersion
-#define AppFileVersion "0.1.0.0"
+#define AppFileVersion "0.2.0.0"
 #endif
 #define AppId "{{A76BBA8F-5815-4D22-B548-9F562B0C8D71}"
 
@@ -47,6 +47,7 @@ Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Praktix"; Filename: "{app}\Praktix.exe"
+Name: "{group}\Pengaturan Praktix"; Filename: "{app}\Praktix.exe"; Parameters: "--settings"
 Name: "{group}\Hapus Praktix"; Filename: "{uninstallexe}"
 
 [Registry]

@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.1.0/install-praktix.sh"><strong>Unduh untuk Linux</strong></a>
+  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.2.0/install-praktix.sh"><strong>Unduh untuk Linux</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.1.0/Praktix-0.1.0-Windows-x64-Setup.exe"><strong>Unduh untuk Windows</strong></a>
+  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.2.0/Praktix-0.2.0-Windows-x64-Setup.exe"><strong>Unduh untuk Windows</strong></a>
   &nbsp; · &nbsp;
   <a href="#mulai-menggunakan">Cara menggunakan</a>
   &nbsp; · &nbsp;
@@ -44,11 +44,16 @@ Keduanya kini dikembangkan dalam satu aplikasi dengan satu installer untuk masin
 | Kebutuhan | Praktix membantu Anda |
 | --- | --- |
 | **Mengubah format gambar** | Konversi JPG/JPEG, PNG, WebP, dan AVIF ke AVIF, JPG, PNG, WebP, atau PDF. |
+| **Memberi watermark** | Tambahkan teks atau logo, atur posisi, ukuran, warna teks, dan opasitas. |
+| **Menambahkan bingkai** | Beri bingkai warna polos tanpa memotong foto. |
+| **Mengatur aplikasi** | Buka Praktix dari daftar aplikasi untuk menyimpan preset, mengatur edit gambar, atau uninstall. |
 | **Mengecilkan PDF** | Optimalkan PDF dengan tiga pilihan kualitas. Teks tetap berupa teks, bukan diubah menjadi gambar. |
 | **Mengolah banyak file** | Proses beberapa gambar atau beberapa PDF dalam satu antrean. |
 | **Bekerja dari klik kanan** | Akses langsung melalui Nemo di Linux atau File Explorer di Windows. |
 | **Menjaga file asli** | Hasil disimpan terpisah; nama yang sama diberi nomor agar tidak tertimpa. |
 | **Melihat hasil pekerjaan** | Pantau progres, batalkan antrean, dan lihat ringkasan ukuran sebelum–sesudah. |
+
+**Watermark dan bingkai nonaktif secara bawaan.** Aktifkan melalui aplikasi, lalu simpan; pengaturan juga dipakai saat konversi gambar lewat klik kanan. Keduanya tidak diterapkan pada kompresi PDF.
 
 Konversi gambar ke PDF saat ini menghasilkan **satu PDF untuk setiap gambar**. Pilih kelompok gambar atau kelompok PDF secara terpisah.
 
@@ -60,7 +65,7 @@ Konversi gambar ke PDF saat ini menghasilkan **satu PDF untuk setiap gambar**. P
 | **Standard** | Seimbangkan detail dan ukuran; sisi terpanjang maksimal 1920 px. | Kurangi ukuran gambar di dalam PDF dengan kualitas untuk penggunaan sehari-hari. |
 | **Small Size** | Utamakan ukuran file; sisi terpanjang maksimal 1280 px. | Kompres gambar lebih kuat untuk hasil yang lebih ringkas. |
 
-Rasio gambar tetap terjaga dan gambar kecil tidak diperbesar. **JPG dan gambar ke PDF tetap memakai kompresi lossy**, termasuk pada High Quality. Besarnya penghematan bergantung pada isi file; sebagian file mungkin tidak mengecil.
+Ukuran pada tabel adalah nilai bawaan yang dapat diubah di tab **Kualitas**. Rasio gambar tetap terjaga dan gambar kecil tidak diperbesar. Bingkai menambah dimensi di luar foto; watermark dan bingkai sengaja mengubah piksel. Lossless menjaga piksel hasil edit. **JPG dan gambar ke PDF tetap memakai kompresi lossy**, termasuk pada High Quality. Besarnya penghematan bergantung pada isi file; sebagian file mungkin tidak mengecil.
 
 ## Mulai menggunakan
 
@@ -69,12 +74,14 @@ Rasio gambar tetap terjaga dan gambar kecil tidak diperbesar. **JPG dan gambar k
 3. **Klik kanan → Praktix**, lalu pilih tindakan dan kualitas.
 4. **Temukan hasilnya di folder yang sama**, berdampingan dengan file asli.
 
-Anda juga dapat membuka aplikasi Praktix untuk memilih file tanpa menu klik kanan.
+Cari **Praktix** di daftar aplikasi Linux atau menu Start Windows. Jendela utamanya menyediakan tab **Konversi**, **Watermark**, **Bingkai**, **Kualitas**, dan **Aplikasi**. Simpan pengaturan untuk menggunakannya juga lewat klik kanan.
+
+Untuk menghapus aplikasi, buka **Praktix → Aplikasi → Hapus Praktix**. Di Linux tersedia pula aksi **Hapus Praktix** pada pintasan aplikasi.
 
 <details>
 <summary><strong>Linux Mint Cinnamon / Nemo</strong></summary>
 
-Unduh [installer Linux](https://github.com/endyardhie/Praktix/releases/download/v0.1.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan:
+Unduh [installer Linux](https://github.com/endyardhie/Praktix/releases/download/v0.2.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan:
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -95,7 +102,7 @@ Target utama adalah **Linux Mint 22.x dengan Nemo**. Ubuntu/Debian memerlukan Ne
 <details>
 <summary><strong>Windows 10/11 x64</strong></summary>
 
-Unduh [installer Windows](https://github.com/endyardhie/Praktix/releases/download/v0.1.0/Praktix-0.1.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Setelah selesai, akses Praktix dari klik kanan File Explorer atau menu Start.
+Unduh [installer Windows](https://github.com/endyardhie/Praktix/releases/download/v0.2.0/Praktix-0.2.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Setelah selesai, akses Praktix dari klik kanan File Explorer atau menu Start.
 
 Pada Windows 11, buka **Show more options / Tampilkan opsi lainnya** jika menu Praktix belum terlihat.
 
@@ -109,7 +116,6 @@ Praktix akan dikembangkan menjadi alat bantu file yang lebih lengkap. **Fitur di
 
 | Rencana | Manfaat yang dituju |
 | --- | --- |
-| **Watermark teks & logo** | Tambahkan identitas toko, merek, atau pemilik pada foto produk secara massal. |
 | **Konversi & kompresi audio** | Ubah format suara dan perkecil ukurannya, dengan pilihan format seperti MP3, AAC/M4A, Opus, FLAC, dan WAV. |
 | **PDF lebih lengkap** | Gabungkan gambar menjadi satu PDF, gabung/pisah PDF, ambil halaman, dan ubah PDF menjadi gambar. |
 | **Ukuran & preset sendiri** | Atur dimensi, simpan pengaturan favorit, dan sesuaikan hasil dengan kebutuhan berbagi atau unggah. |
@@ -142,7 +148,7 @@ Lihat [panduan lanjutan](docs/advanced.md) untuk rincian dan batasan pengolahan 
 
 Jalankan installer versi baru untuk memperbarui. Di Linux, gunakan `bash install-praktix.sh --uninstall` untuk menghapus, lalu mulai ulang Nemo. Di Windows, buka **Settings → Apps → Praktix → Uninstall**. File hasil dan file asli tetap tersimpan.
 
-Aplikasi pendahulu tidak dihapus otomatis. Setelah Praktix berjalan sesuai kebutuhan, Anda dapat menghapus aplikasi lama agar menu klik kanan tidak berulang.
+Untuk mengganti Convert-Image dan Nemo-Compress-PDF sekaligus, jalankan installer Linux dengan opsi `--replace-legacy`. Praktix dipasang dan diperiksa dahulu; berkas aplikasi lama yang dikenali dicadangkan sebelum dilepas. Jika sebelumnya memasang paket `nemo-compress-pdf`, installer meminta sudo untuk menghapus paket tersebut tanpa autoremove dependensi bersama. Foto, PDF, pengaturan, dan log lama tetap disimpan. Lihat [panduan migrasi](docs/migration.md).
 
 </details>
 

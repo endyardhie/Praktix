@@ -16,5 +16,18 @@
   "compress_standard_dpi": 150,
   "compress_small_dpi": 96,
   "compress_standard_quality": 80,
-  "compress_small_quality": 60
+  "compress_small_quality": 60,
+  "watermark_enabled": false,
+  "watermark_type": "text",
+  "watermark_text": "",
+  "watermark_logo": "",
+  "watermark_font": "",
+  "watermark_color": "#FFFFFF",
+  "watermark_opacity": 45,
+  "watermark_scale": 25,
+  "watermark_margin": 3,
+  "watermark_position": "bottom-right",
+  "frame_enabled": false,
+  "frame_width": 2,
+  "frame_color": "#FFFFFF"
 }
