@@ -2,7 +2,7 @@
 
 ## Susunan aplikasi
 
-Mesin bersama ada di `src/convert.py`. `src/nemo_praktix.py` menambahkan menu kontekstual ke Nemo dan `src/desktop.py` menyediakan jendela pengaturan saja. Windows membundel mesin yang sama melalui PyInstaller, disertai ekstensi Explorer native di `windows/context_menu.cpp`.
+Mesin bersama ada di `src/convert.py`. `src/nemo_praktix.py` menambahkan menu kontekstual ke Nemo, `src/cosmic_menu.py` menambahkan menu aksi klik kanan untuk COSMIC Files (Pop!_OS) melalui `~/.config/cosmic/com.system76.CosmicFiles/v1/context_actions` dan dialog `zenity`, serta `src/desktop.py` menyediakan jendela pengaturan saja. Windows membundel mesin yang sama melalui PyInstaller, disertai ekstensi Explorer native di `windows/context_menu.cpp`.
 
 Tanpa argumen, `praktix` membuka pengaturan watermark, bingkai, kualitas gambar/PDF, dan uninstall. Tidak ada pemilih file sumber atau tombol proses dalam jendela ini. `praktix --settings` membuka tab pengaturan, `praktix --uninstall` membuka tab Aplikasi dengan tombol hapus, sedangkan `praktix --self-check` memeriksa dependensi tanpa layar. Linux memasang `io.github.endyardhie.Praktix.desktop` ke direktori `applications` pengguna dan menyimpan uninstaller mandiri di direktori aplikasi. Hapus melalui hub atau jalankan `python3 ~/.local/share/praktix/uninstall.py` jika memakai lokasi XDG bawaan.
 

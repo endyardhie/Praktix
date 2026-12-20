@@ -185,7 +185,7 @@ class InstallTests(unittest.TestCase):
         target.write_text('preserve me')
         extension.symlink_to(target)
         with self.assertRaisesRegex(RuntimeError, 'symlink'):
-            manager.manage(self.assets, 'install')
+            manager.manage(self.assets, 'install', file_managers=('nemo',))
         self.assertEqual(target.read_text(), 'preserve me')
 
 

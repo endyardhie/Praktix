@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def build_assets():
     assets = {name: (ROOT / 'src' / name).read_text()
-              for name in ('convert.py', 'nemo_praktix.py', 'config.json', 'desktop.py')}
+              for name in ('convert.py', 'nemo_praktix.py', 'cosmic_menu.py', 'config.json', 'desktop.py')}
     assets['logo.png'] = base64.b64encode((ROOT / 'assets/branding/logo.png').read_bytes()).decode('ascii')
     assets['uninstall.py'] = (ROOT / 'scripts/manage_install.py').read_text() + '\n\nif __name__ == "__main__":\n    manage({}, "uninstall")\n'
     assets['migrate_legacy.py'] = (ROOT / 'scripts/migrate_legacy.py').read_text()

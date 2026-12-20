@@ -33,9 +33,18 @@ def self_check():
     if not all(convert.find_tool(name) for name in ("avifenc", "avifdec")):
         raise RuntimeError("Codec AVIF belum tersedia")
     if not convert.windows():
-        import gi
-        gi.require_version("Nemo", "3.0")
-        from gi.repository import Nemo
+        app_dir = Path(__file__).resolve().parent
+        data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+        has_nemo = (data / "nemo-python/extensions/nemo_praktix.py").is_file()
+        has_cosmic = app_dir.joinpath("cosmic_menu.py").is_file() and (Path.home() / ".local/bin/praktix-menu").is_file()
+        if not has_nemo and not has_cosmic:
+            raise RuntimeError("Integrasi menu klik kanan Praktix belum terpasang")
+        if has_nemo:
+            import gi
+            gi.require_version("Nemo", "3.0")
+            from gi.repository import Nemo
+        if has_cosmic and not convert.find_tool("zenity"):
+            raise RuntimeError("zenity belum tersedia untuk menu COSMIC Files")
         if not Path(__file__).with_name("uninstall.py").is_file():
             raise RuntimeError("Uninstaller Praktix belum terpasang")
     print(json.dumps({"app": "Praktix", "version": VERSION, "status": "ready"}))
@@ -100,7 +109,7 @@ class App:
         ttk.Label(preview, textvariable=self.preview_status, wraplength=245, style="Muted.TLabel").pack(anchor="w", pady=10)
         ttk.Separator(preview).pack(fill="x", pady=16)
         ttk.Label(preview, text="Cara menggunakan", font=("Segoe UI", 11, "bold")).pack(anchor="w")
-        ttk.Label(preview, text="1. Atur dan simpan konfigurasi.\n\n2. Pilih file di Nemo / Explorer.\n\n3. Klik kanan → Praktix → tindakan yang dibutuhkan.", wraplength=245, style="Muted.TLabel").pack(anchor="w", pady=10)
+        ttk.Label(preview, text="1. Atur dan simpan konfigurasi.\n\n2. Pilih file di Nemo / COSMIC Files / Explorer.\n\n3. Klik kanan → Praktix → tindakan yang dibutuhkan.", wraplength=245, style="Muted.TLabel").pack(anchor="w", pady=10)
         self.pages = {}
         for name in ("Watermark", "Bingkai", "Gambar", "PDF", "Aplikasi"):
             page = ttk.Frame(self.book, padding=22)
@@ -327,7 +336,7 @@ class App:
                 subprocess.Popen(command)
             else:
                 result = subprocess.run(command, capture_output=True, text=True, check=True)
-                messagebox.showinfo("Praktix dihapus", "Aplikasi dan pintasan telah dihapus.\nSetelah aktivitas salin/pindah file selesai, mulai ulang Nemo agar menu klik kanan diperbarui.", parent=self.root)
+                messagebox.showinfo("Praktix dihapus", "Aplikasi dan pintasan telah dihapus.\nSetelah aktivitas salin/pindah file selesai, mulai ulang Nemo atau tutup lalu buka kembali COSMIC Files agar menu klik kanan diperbarui.", parent=self.root)
         except Exception as exc:
             messagebox.showerror("Belum dapat menghapus Praktix", str(exc), parent=self.root)
             return

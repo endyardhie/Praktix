@@ -6,6 +6,7 @@ action=install
 skip_deps=0
 check_only=0
 replace_legacy=0
+file_manager=auto
 
 fail() { printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
 trap 'printf "\n[ERROR] Gagal pada baris %s. Periksa pesan di atas.\n" "$LINENO" >&2' ERR
@@ -16,20 +17,24 @@ for option in "$@"; do
         --no-deps) skip_deps=1 ;;
         --check) check_only=1 ;;
         --replace-legacy) replace_legacy=1 ;;
+        --file-manager=auto|--file-manager=nemo|--file-manager=cosmic|--file-manager=both)
+            file_manager="${option#*=}" ;;
         --version) printf 'Praktix %s\n' "$VERSION"; exit 0 ;;
         --help|-h)
             cat <<'HELP'
 Praktix
 Penggunaan: bash install-praktix.sh [opsi]
 
-  --check       Periksa dependensi tanpa memasang atau mengubah file
-  --no-deps     Pasang file saja; dependensi tetap harus tersedia
-  --uninstall   Hapus converter, launcher, dan menu milik pengguna ini
-  --replace-legacy  Setelah Praktix siap, lepas Convert-Image dan Nemo-Compress-PDF
-  --version     Tampilkan versi
-  --help        Tampilkan bantuan
+  --check             Periksa dependensi tanpa memasang atau mengubah file
+  --no-deps           Pasang file saja; dependensi tetap harus tersedia
+  --file-manager=MODE Pilih integrasi: auto (bawaan), nemo, cosmic, atau both
+  --uninstall         Hapus converter, launcher, dan menu milik pengguna ini
+  --replace-legacy    Setelah Praktix siap, lepas Convert-Image dan Nemo-Compress-PDF
+  --version           Tampilkan versi
+  --help              Tampilkan bantuan
 
 Jalankan sebagai pengguna desktop biasa, tanpa sudo di depan installer.
+Mendukung Linux Mint Cinnamon (Nemo) dan Pop!_OS (COSMIC Files).
 HELP
             exit 0 ;;
         *) fail "Opsi tidak dikenal: $option (lihat --help)" ;;
@@ -44,18 +49,52 @@ fi
 [[ -x /usr/bin/python3 ]] || fail 'Python sistem tidak ditemukan: /usr/bin/python3'
 
 printf '\nPraktix v%s\n\n' "$VERSION"
+selected_managers=""
 if [[ "$action" == install ]]; then
-    command -v nemo >/dev/null || fail 'Nemo tidak ditemukan. Gunakan Linux Mint Cinnamon / desktop dengan Nemo.'
+    has_nemo=0
+    has_cosmic=0
+    command -v nemo >/dev/null && has_nemo=1
+    command -v cosmic-files >/dev/null && has_cosmic=1
+    case "$file_manager" in
+        auto)
+            if (( has_nemo && has_cosmic )); then
+                selected_managers=both
+            elif (( has_cosmic )); then
+                selected_managers=cosmic
+            elif (( has_nemo )); then
+                selected_managers=nemo
+            else
+                fail 'Nemo maupun COSMIC Files tidak ditemukan. Gunakan Linux Mint Cinnamon (Nemo) atau Pop!_OS (COSMIC Files).'
+            fi ;;
+        nemo)
+            (( has_nemo )) || fail 'Nemo tidak ditemukan. Gunakan --file-manager=cosmic untuk Pop!_OS / COSMIC Files.'
+            selected_managers=nemo ;;
+        cosmic)
+            (( has_cosmic )) || fail 'COSMIC Files (cosmic-files) tidak ditemukan. Gunakan --file-manager=nemo untuk Nemo.'
+            selected_managers=cosmic ;;
+        both)
+            (( has_nemo )) || fail 'Nemo tidak ditemukan untuk --file-manager=both.'
+            (( has_cosmic )) || fail 'COSMIC Files tidak ditemukan untuk --file-manager=both.'
+            selected_managers=both ;;
+    esac
+    use_nemo=0
+    use_cosmic=0
+    [[ "$selected_managers" == nemo || "$selected_managers" == both ]] && use_nemo=1
+    [[ "$selected_managers" == cosmic || "$selected_managers" == both ]] && use_cosmic=1
+    printf 'Integrasi pengelola file: %s\n\n' "$selected_managers"
     if (( skip_deps == 0 && check_only == 0 )); then
         command -v apt-get >/dev/null || fail 'Pemasangan otomatis memerlukan APT. Pasang dependensi manual, lalu gunakan --no-deps.'
         command -v sudo >/dev/null || fail 'sudo tidak tersedia.'
-        # Mint calls this package python-nemo; Ubuntu/Debian use nemo-python.
-        nemo_binding=python-nemo
-        if [[ -r /etc/os-release ]]; then
-            distro_id="$(. /etc/os-release; printf '%s' "${ID:-}")"
-            [[ "$distro_id" == linuxmint ]] || nemo_binding=nemo-python
+        packages=(python3 python3-pil python3-tk python3-reportlab python3-pypdf libavif-bin zenity)
+        if (( use_nemo )); then
+            # Mint calls this package python-nemo; Ubuntu/Debian use nemo-python.
+            nemo_binding=python-nemo
+            if [[ -r /etc/os-release ]]; then
+                distro_id="$(. /etc/os-release; printf '%s' "${ID:-}")"
+                [[ "$distro_id" == linuxmint ]] || nemo_binding=nemo-python
+            fi
+            packages+=("$nemo_binding" python3-gi gir1.2-nemo-3.0)
         fi
-        packages=(python3 "$nemo_binding" python3-gi gir1.2-nemo-3.0 python3-pil python3-tk python3-reportlab python3-pypdf libavif-bin zenity)
         missing=()
         for package in "${packages[@]}"; do
             if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" != 'install ok installed' ]]; then
@@ -74,11 +113,14 @@ if [[ "$action" == install ]]; then
         fi
     fi
     printf '[2/3] Memeriksa dependensi...\n'
-    /usr/bin/python3 - <<'CHECK_PY'
+    /usr/bin/python3 - "$selected_managers" <<'CHECK_PY'
 import shutil
 import sys
 import os
 from pathlib import Path
+selected = sys.argv[1]
+use_nemo = selected in ('nemo', 'both')
+use_cosmic = selected in ('cosmic', 'both')
 vendor = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share')) / 'praktix/vendor'
 if vendor.is_dir():
     sys.path.insert(0, str(vendor))
@@ -88,15 +130,21 @@ for module in ('reportlab', 'pypdf', 'tkinter'):
         __import__(module)
     except ImportError as exc:
         errors.append('Dependensi PDF: ' + str(exc))
-for program in ('nemo', 'avifenc', 'avifdec', 'zenity'):
+programs = ['avifenc', 'avifdec', 'zenity']
+if use_nemo:
+    programs.append('nemo')
+if use_cosmic:
+    programs.append('cosmic-files')
+for program in programs:
     if not shutil.which(program):
         errors.append('Program belum tersedia: ' + program)
-try:
-    import gi
-    gi.require_version('Nemo', '3.0')
-    from gi.repository import Nemo
-except (ImportError, ValueError) as exc:
-    errors.append('Binding Nemo / GI: ' + str(exc))
+if use_nemo:
+    try:
+        import gi
+        gi.require_version('Nemo', '3.0')
+        from gi.repository import Nemo
+    except (ImportError, ValueError) as exc:
+        errors.append('Binding Nemo / GI: ' + str(exc))
 try:
     from PIL import Image, ImageCms, features
     if not features.check('jpg'):
@@ -114,10 +162,10 @@ CHECK_PY
         printf '\nPemeriksaan selesai; tidak ada file yang diubah.\n'
         exit 0
     fi
-    printf '[3/3] Memasang aplikasi dan submenu...\n'
+    printf '[3/3] Memasang aplikasi dan menu klik kanan...\n'
 fi
 
-/usr/bin/python3 - "$action" "$replace_legacy" <<'INSTALL_PY'
+/usr/bin/python3 - "$action" "$replace_legacy" "$selected_managers" <<'INSTALL_PY'
 """Per-user app, menu entry and uninstaller, with backup and rollback."""
 import ast
 import base64
@@ -125,6 +173,7 @@ import datetime
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -172,31 +221,214 @@ def desktop_entry(launcher, icon):
         'Exec=' + desktop_command(launcher, '--uninstall'), ''])
 
 
-def installed_paths():
+def ron_string(value):
+    return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def cosmic_context_actions_path():
+    config_root = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config'))
+    return config_root / 'cosmic/com.system76.CosmicFiles/v1/context_actions'
+
+
+def cosmic_context_action_entry(menu_launcher):
+    launcher = str(menu_launcher)
+    if any(ord(char) < 32 for char in launcher):
+        raise ValueError('Lokasi aplikasi mengandung karakter kontrol')
+    # Quote executable for shlex::split; keep %F unquoted per Freedesktop spec.
+    exec_line = '"' + launcher.replace('\\', '\\\\').replace('"', '\\"') + '" %F'
+    return '\n'.join([
+        '    (',
+        '        name: "Praktix",',
+        '        confirm: false,',
+        '        selection: Files,',
+        '        steps: [',
+        '            ' + ron_string(exec_line) + ',',
+        '        ],',
+        '    ),',
+    ])
+
+
+def _skip_ws_and_comments(text, pos, end):
+    while pos < end:
+        char = text[pos]
+        if char.isspace():
+            pos += 1
+        elif text[pos:pos + 2] == '//':
+            newline = text.find('\n', pos + 2, end)
+            pos = end if newline == -1 else newline + 1
+        elif text[pos:pos + 2] == '/*':
+            close = text.find('*/', pos + 2, end)
+            if close == -1:
+                raise RuntimeError('File context_actions COSMIC Files memiliki komentar yang tidak ditutup.')
+            pos = close + 2
+        else:
+            break
+    return pos
+
+
+def parse_ron_list_items(text):
+    """Extract top-level RON list item substrings without external dependencies."""
+    length = len(text)
+    start = _skip_ws_and_comments(text, 0, length)
+    if start == length:
+        return []
+    if text[start] != '[':
+        raise RuntimeError('Format context_actions COSMIC Files tidak dikenali (tidak dimulai dengan "[").')
+    items = []
+    pos = start + 1
+    item_start = pos
+    depth = 0
+    in_string = False
+    escaped = False
+    list_end = None
+    while pos < length:
+        char = text[pos]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == '\\':
+                escaped = True
+            elif char == '"':
+                in_string = False
+            pos += 1
+            continue
+        if text[pos:pos + 2] == '//':
+            newline = text.find('\n', pos + 2, length)
+            pos = length if newline == -1 else newline + 1
+            continue
+        if text[pos:pos + 2] == '/*':
+            close = text.find('*/', pos + 2, length)
+            if close == -1:
+                raise RuntimeError('File context_actions COSMIC Files memiliki komentar yang tidak ditutup.')
+            pos = close + 2
+            continue
+        if char == '"':
+            in_string = True
+        elif char in '([{':
+            depth += 1
+        elif char in ')]}':
+            if depth == 0 and char == ']':
+                raw = text[item_start:pos].strip()
+                if raw:
+                    items.append(raw)
+                list_end = pos + 1
+                break
+            if depth == 0:
+                raise RuntimeError('Format context_actions COSMIC Files tidak seimbang.')
+            depth -= 1
+        elif char == ',' and depth == 0:
+            raw = text[item_start:pos].strip()
+            if raw:
+                items.append(raw)
+            item_start = pos + 1
+        pos += 1
+    if list_end is None:
+        raise RuntimeError('Format context_actions COSMIC Files tidak ditutup dengan "]".')
+    trailing = _skip_ws_and_comments(text, list_end, length)
+    if trailing != length:
+        raise RuntimeError('Format context_actions COSMIC Files memiliki data tambahan setelah "]".')
+    return items
+
+
+def is_praktix_cosmic_entry(item):
+    return bool(re.search(r'\bname\s*:\s*"Praktix"', item)) and 'praktix-menu' in item
+
+
+def update_cosmic_context_actions(existing_text, menu_launcher, action):
+    """Return updated RON text for context_actions, or None if the file should be removed."""
+    items = [] if not existing_text else parse_ron_list_items(existing_text)
+    kept = [item for item in items if not is_praktix_cosmic_entry(item)]
+    if action == 'uninstall':
+        if not kept:
+            return None
+        if len(kept) == len(items):
+            return existing_text
+        body = '\n'.join('    ' + item.rstrip().rstrip(',') + ',' for item in kept)
+        return '[\n' + body + '\n]\n'
+    entry = cosmic_context_action_entry(menu_launcher)
+    formatted = ['    ' + item.rstrip().rstrip(',') + ',' for item in kept]
+    formatted.append(entry)
+    return '[\n' + '\n'.join(formatted) + '\n]\n'
+
+
+def resolve_file_managers(requested='auto'):
+    if requested in (None, '', 'auto'):
+        found = []
+        if shutil.which('nemo'):
+            found.append('nemo')
+        if shutil.which('cosmic-files'):
+            found.append('cosmic')
+        return tuple(found) if found else ('nemo',)
+    if requested == 'both':
+        return ('nemo', 'cosmic')
+    if requested in ('nemo', 'cosmic'):
+        return (requested,)
+    raise ValueError('Pengelola file tidak dikenal: ' + str(requested))
+
+
+def installed_paths(file_managers=None):
     data = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))
     app = data / 'praktix'
-    return {
-        'convert.py': app / 'convert.py', 'desktop.py': app / 'desktop.py',
-        'nemo_praktix.py': data / 'nemo-python/extensions/nemo_praktix.py',
+    selected = set(resolve_file_managers() if file_managers is None else file_managers)
+    paths = {
+        'convert.py': app / 'convert.py',
+        'desktop.py': app / 'desktop.py',
         'praktix': Path.home() / '.local/bin/praktix',
-        'logo.png': app / 'logo.png', 'uninstall.py': app / 'uninstall.py',
-        'praktix.desktop': data / 'applications/io.github.endyardhie.Praktix.desktop'}
+        'logo.png': app / 'logo.png',
+        'uninstall.py': app / 'uninstall.py',
+        'praktix.desktop': data / 'applications/io.github.endyardhie.Praktix.desktop',
+    }
+    if 'nemo' in selected:
+        paths['nemo_praktix.py'] = data / 'nemo-python/extensions/nemo_praktix.py'
+    if 'cosmic' in selected:
+        paths['cosmic_menu.py'] = app / 'cosmic_menu.py'
+        paths['praktix-menu'] = Path.home() / '.local/bin/praktix-menu'
+    return paths
 
 
-def manage(assets, action):
-    paths = installed_paths()
-    data = paths['convert.py'].parent.parent
-    config = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'praktix/config.json'
+def manage(assets, action, file_managers=None):
     if action not in ('install', 'uninstall'):
         raise ValueError('Aksi tidak dikenal: ' + action)
+    if action == 'uninstall':
+        selected = ('nemo', 'cosmic')
+    elif file_managers is None:
+        selected = resolve_file_managers('auto')
+    elif isinstance(file_managers, str):
+        selected = resolve_file_managers(file_managers)
+    else:
+        selected = tuple(file_managers)
+    paths = installed_paths(selected)
+    data = paths['convert.py'].parent.parent
+    config = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'praktix/config.json'
+    cosmic_actions_path = cosmic_context_actions_path() if 'cosmic' in selected else None
+    cosmic_updated = None
+    cosmic_existed = False
     if action == 'install':
-        for name in ('convert.py', 'nemo_praktix.py', 'desktop.py', 'uninstall.py'):
+        syntax_files = ['convert.py', 'desktop.py', 'uninstall.py']
+        if 'nemo' in selected:
+            syntax_files.append('nemo_praktix.py')
+        if 'cosmic' in selected:
+            syntax_files.append('cosmic_menu.py')
+        for name in syntax_files:
             ast.parse(assets[name])
         defaults = json.loads(assets['config.json'])
         assets = dict(assets)
         assets['logo.png'] = base64.b64decode(assets['logo.png'], validate=True)
         assets['praktix'] = '#!/usr/bin/env bash\nexec /usr/bin/python3 ' + shlex.quote(str(paths['desktop.py'])) + ' "$@"\n'
         assets['praktix.desktop'] = desktop_entry(paths['praktix'], paths['logo.png'])
+        if 'cosmic' in selected:
+            assets['praktix-menu'] = '#!/usr/bin/env bash\nexec /usr/bin/python3 ' + shlex.quote(str(paths['cosmic_menu.py'])) + ' "$@"\n'
+    if cosmic_actions_path is not None:
+        if cosmic_actions_path.is_symlink() or any(parent.is_symlink() for parent in (cosmic_actions_path.parent, cosmic_actions_path.parent.parent) if parent.exists()):
+            raise RuntimeError('Target COSMIC Files berupa symlink; tidak diubah: ' + str(cosmic_actions_path))
+        if cosmic_actions_path.exists():
+            if not cosmic_actions_path.is_file():
+                raise RuntimeError('Target COSMIC Files bukan file: ' + str(cosmic_actions_path))
+            cosmic_existed = True
+            existing_cosmic = cosmic_actions_path.read_text(encoding='utf-8')
+            cosmic_updated = update_cosmic_context_actions(existing_cosmic, paths['praktix-menu'], action)
+        elif action == 'install':
+            cosmic_updated = update_cosmic_context_actions('', paths['praktix-menu'], 'install')
     backup = None
     for key, path in paths.items():
         if path.is_symlink() or path.parent == data / 'praktix' and path.parent.is_symlink():
@@ -209,15 +441,33 @@ def manage(assets, action):
                 backup_root.mkdir(parents=True, exist_ok=True)
                 backup = Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-'), dir=backup_root))
             shutil.copy2(path, backup / key)
+    if cosmic_existed and cosmic_actions_path is not None and (action == 'install' or cosmic_updated != existing_cosmic):
+        if backup is None:
+            backup_root = data / 'praktix-backups'
+            backup_root.mkdir(parents=True, exist_ok=True)
+            backup = Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-'), dir=backup_root))
+        shutil.copy2(cosmic_actions_path, backup / 'cosmic_context_actions')
     changed = []
+    cosmic_changed = False
     created_config = False
     try:
         for key, path in paths.items():
             if action == 'install':
-                atomic_write(path, assets[key], 0o755 if key == 'praktix' else 0o644)
+                atomic_write(path, assets[key], 0o755 if key in ('praktix', 'praktix-menu') else 0o644)
             else:
                 path.unlink(missing_ok=True)
             changed.append((key, path))
+        if cosmic_actions_path is not None:
+            if action == 'install':
+                atomic_write(cosmic_actions_path, cosmic_updated, 0o644)
+                cosmic_changed = True
+            elif cosmic_existed:
+                if cosmic_updated is None:
+                    cosmic_actions_path.unlink(missing_ok=True)
+                    cosmic_changed = True
+                elif cosmic_updated != existing_cosmic:
+                    atomic_write(cosmic_actions_path, cosmic_updated, 0o644)
+                    cosmic_changed = True
         if action == 'install':
             config.parent.mkdir(parents=True, exist_ok=True)
             try:
@@ -234,6 +484,12 @@ def manage(assets, action):
                 os.replace(saved, path)
             else:
                 path.unlink(missing_ok=True)
+        if cosmic_changed and cosmic_actions_path is not None:
+            saved_cosmic = backup / 'cosmic_context_actions' if backup else None
+            if saved_cosmic and saved_cosmic.exists():
+                os.replace(saved_cosmic, cosmic_actions_path)
+            else:
+                cosmic_actions_path.unlink(missing_ok=True)
         if created_config:
             config.unlink(missing_ok=True)
         raise
@@ -244,7 +500,11 @@ def manage(assets, action):
         print('Backup:', backup)
     if action == 'install':
         print('Aplikasi: cari Praktix di daftar aplikasi.')
-        print('Menu Nemo: Praktix > Konversi Gambar / Kompres PDF')
+        if 'nemo' in selected:
+            print('Menu Nemo: Praktix > Konversi Gambar / Kompres PDF')
+        if 'cosmic' in selected:
+            print('Menu COSMIC Files: klik kanan file > Praktix')
+            print('Aksi COSMIC Files:', cosmic_actions_path)
         print('Pengaturan:', config)
         print('CLI:', paths['praktix'])
         print('Uninstall: Praktix > Aplikasi > Hapus Praktix')
@@ -1137,6 +1397,214 @@ ASSETS = {'config.json': '{\n'
                '    signal.signal(signal.SIGTERM, stop)\n'
                '    signal.signal(signal.SIGINT, stop)\n'
                '    raise SystemExit(main())\n',
+ 'cosmic_menu.py': '#!/usr/bin/python3\n'
+                   '"""COSMIC Files context action menu helper. Encoding runs outside the '
+                   'file-manager process."""\n'
+                   'import json\n'
+                   'import os\n'
+                   'from pathlib import Path\n'
+                   'import shutil\n'
+                   'import subprocess\n'
+                   'import sys\n'
+                   'import tempfile\n'
+                   'from urllib.parse import unquote, urlparse\n'
+                   '\n'
+                   'IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif"}\n'
+                   'SUPPORTED_EXTENSIONS = IMAGE_EXTENSIONS | {".pdf"}\n'
+                   '\n'
+                   'IMAGE_ACTIONS = (\n'
+                   '    ("avif:high", "AVIF — High Quality", "Resolusi asli; lossless untuk gambar '
+                   '8-bit yang didukung"),\n'
+                   '    ("avif:standard", "AVIF — Standard", "Mengikuti preset Standard dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("avif:small", "AVIF — Small Size", "Mengikuti preset Small Size dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("jpg:high", "JPG — High Quality", "Resolusi asli; kompresi gambar '
+                   'lossy"),\n'
+                   '    ("jpg:standard", "JPG — Standard", "Mengikuti preset Standard dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("jpg:small", "JPG — Small Size", "Mengikuti preset Small Size dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("pdf:high", "PDF — High Quality", "Satu PDF per gambar; resolusi asli '
+                   '(lossy)"),\n'
+                   '    ("pdf:standard", "PDF — Standard", "Satu PDF per gambar; mengikuti preset '
+                   'Standard"),\n'
+                   '    ("pdf:small", "PDF — Small Size", "Satu PDF per gambar; mengikuti preset '
+                   'Small Size"),\n'
+                   '    ("png:high", "PNG — High Quality", "Resolusi asli; lossless untuk gambar '
+                   '8-bit yang didukung"),\n'
+                   '    ("png:standard", "PNG — Standard", "Mengikuti preset Standard dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("png:small", "PNG — Small Size", "Mengikuti preset Small Size dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("webp:high", "WebP — High Quality", "Resolusi asli; lossless untuk gambar '
+                   '8-bit yang didukung"),\n'
+                   '    ("webp:standard", "WebP — Standard", "Mengikuti preset Standard dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("webp:small", "WebP — Small Size", "Mengikuti preset Small Size dan '
+                   'pengaturan edit tersimpan"),\n'
+                   '    ("watermark:high", "Tambahkan Watermark", "Format & resolusi asli; sesuai '
+                   'pengaturan tersimpan"),\n'
+                   '    ("frame:high", "Tambahkan Bingkai", "Format asli; bingkai menambah dimensi '
+                   'di luar foto"),\n'
+                   ')\n'
+                   '\n'
+                   'PDF_ACTIONS = (\n'
+                   '    ("compress-pdf:high", "Kompres PDF — High Quality", "Optimalkan dokumen '
+                   'tanpa menurunkan resolusi gambar"),\n'
+                   '    ("compress-pdf:standard", "Kompres PDF — Standard", "Kurangi ukuran gambar '
+                   'untuk penggunaan sehari-hari"),\n'
+                   '    ("compress-pdf:small", "Kompres PDF — Small Size", "Kompres gambar lebih '
+                   'kuat untuk ukuran ringkas"),\n'
+                   ')\n'
+                   '\n'
+                   '\n'
+                   'def notify_error(text):\n'
+                   '    if shutil.which("zenity"):\n'
+                   '        subprocess.Popen(\n'
+                   '            ["zenity", "--error", "--no-markup", "--title=Praktix", '
+                   '"--width=480", "--text=" + text],\n'
+                   '            stdout=subprocess.DEVNULL,\n'
+                   '            stderr=subprocess.DEVNULL,\n'
+                   '        )\n'
+                   '    else:\n'
+                   '        print(text, file=sys.stderr)\n'
+                   '\n'
+                   '\n'
+                   'def resolve_local_path(raw):\n'
+                   '    if raw.startswith("file://"):\n'
+                   '        parsed = urlparse(raw)\n'
+                   '        if parsed.netloc not in ("", "localhost"):\n'
+                   '            return None\n'
+                   '        return unquote(parsed.path)\n'
+                   '    return raw\n'
+                   '\n'
+                   '\n'
+                   'def classify_files(raw_paths):\n'
+                   '    """Validate selected paths and return (\'image\'|\'pdf\', '
+                   'list_of_paths)."""\n'
+                   '    if not raw_paths:\n'
+                   '        raise ValueError("Pilih satu atau beberapa file gambar atau PDF, lalu '
+                   'klik kanan → Praktix.")\n'
+                   '    paths = []\n'
+                   '    for raw in raw_paths:\n'
+                   '        local = resolve_local_path(raw)\n'
+                   '        if not local:\n'
+                   '            raise ValueError("Praktix hanya mendukung file lokal.")\n'
+                   '        path = Path(local)\n'
+                   '        if path.is_dir():\n'
+                   '            raise ValueError("Pilih file gambar atau PDF saja, bukan '
+                   'folder.")\n'
+                   '        if path.suffix.lower() not in SUPPORTED_EXTENSIONS:\n'
+                   '            raise ValueError(\n'
+                   '                "Format tidak didukung: "\n'
+                   '                + path.name\n'
+                   '                + "\\n\\nPraktix mendukung JPG, JPEG, PNG, WebP, AVIF, dan '
+                   'PDF."\n'
+                   '            )\n'
+                   '        paths.append(str(path))\n'
+                   '    is_pdf = [Path(p).suffix.lower() == ".pdf" for p in paths]\n'
+                   '    if any(is_pdf) and not all(is_pdf):\n'
+                   '        raise ValueError("Pilih kelompok gambar atau kelompok PDF secara '
+                   'terpisah.")\n'
+                   '    return ("pdf" if all(is_pdf) else "image"), paths\n'
+                   '\n'
+                   '\n'
+                   'def build_zenity_command(kind, count):\n'
+                   '    actions = PDF_ACTIONS if kind == "pdf" else IMAGE_ACTIONS\n'
+                   '    noun = "PDF" if kind == "pdf" else "gambar"\n'
+                   '    height = 280 if kind == "pdf" else 560\n'
+                   '    cmd = [\n'
+                   '        "zenity", "--list",\n'
+                   '        "--title=Praktix",\n'
+                   '        "--text=Pilih tindakan untuk {} file {}:".format(count, noun),\n'
+                   '        "--width=620",\n'
+                   '        "--height=" + str(height),\n'
+                   '        "--hide-column=1",\n'
+                   '        "--print-column=1",\n'
+                   '        "--ok-label=Jalankan",\n'
+                   '        "--cancel-label=Batal",\n'
+                   '        "--column=ID",\n'
+                   '        "--column=Tindakan",\n'
+                   '        "--column=Keterangan",\n'
+                   '    ]\n'
+                   '    for action_id, label, description in actions:\n'
+                   '        cmd.extend((action_id, label, description))\n'
+                   '    return cmd\n'
+                   '\n'
+                   '\n'
+                   'def choose_action(kind, count):\n'
+                   '    if not shutil.which("zenity"):\n'
+                   '        raise RuntimeError("zenity belum tersedia. Jalankan ulang installer '
+                   'Praktix.")\n'
+                   '    result = subprocess.run(\n'
+                   '        build_zenity_command(kind, count),\n'
+                   '        capture_output=True,\n'
+                   '        text=True,\n'
+                   '        encoding="utf-8",\n'
+                   '        errors="replace",\n'
+                   '    )\n'
+                   '    if result.returncode != 0:\n'
+                   '        return None\n'
+                   '    choice = result.stdout.strip().splitlines()\n'
+                   '    if not choice:\n'
+                   '        return None\n'
+                   '    action_id = choice[0].strip()\n'
+                   '    valid = {item[0] for item in (PDF_ACTIONS if kind == "pdf" else '
+                   'IMAGE_ACTIONS)}\n'
+                   '    if action_id not in valid:\n'
+                   '        raise ValueError("Tindakan tidak dikenal: " + action_id)\n'
+                   '    return tuple(action_id.split(":", 1))\n'
+                   '\n'
+                   '\n'
+                   'def launch_convert(output_format, mode, paths):\n'
+                   '    data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / '
+                   '".local/share"))\n'
+                   '    script = data / "praktix/convert.py"\n'
+                   '    if not script.is_file():\n'
+                   '        raise RuntimeError("Aplikasi Praktix tidak ditemukan. Jalankan ulang '
+                   'installer.")\n'
+                   '    request = None\n'
+                   '    try:\n'
+                   '        with tempfile.NamedTemporaryFile(\n'
+                   '            mode="w",\n'
+                   '            suffix=".json",\n'
+                   '            prefix="praktix-request-",\n'
+                   '            encoding="utf-8",\n'
+                   '            delete=False,\n'
+                   '        ) as stream:\n'
+                   '            request = stream.name\n'
+                   '            json.dump({"format": output_format, "mode": mode, "files": paths}, '
+                   'stream, ensure_ascii=False)\n'
+                   '        subprocess.Popen(\n'
+                   '            ["/usr/bin/python3", str(script), "--request", request],\n'
+                   '            start_new_session=True,\n'
+                   '            stdout=subprocess.DEVNULL,\n'
+                   '            stderr=subprocess.DEVNULL,\n'
+                   '        )\n'
+                   '    except Exception:\n'
+                   '        if request:\n'
+                   '            Path(request).unlink(missing_ok=True)\n'
+                   '        raise\n'
+                   '\n'
+                   '\n'
+                   'def main(argv=None):\n'
+                   '    raw_paths = sys.argv[1:] if argv is None else list(argv)\n'
+                   '    try:\n'
+                   '        kind, paths = classify_files(raw_paths)\n'
+                   '        selection = choose_action(kind, len(paths))\n'
+                   '        if selection is None:\n'
+                   '            return 0\n'
+                   '        output_format, mode = selection\n'
+                   '        launch_convert(output_format, mode, paths)\n'
+                   '        return 0\n'
+                   '    except Exception as exc:\n'
+                   '        notify_error(str(exc))\n'
+                   '        return 1\n'
+                   '\n'
+                   '\n'
+                   'if __name__ == "__main__":\n'
+                   '    raise SystemExit(main())\n',
  'desktop.py': '"""Praktix settings only; file processing is launched by the context menus."""\n'
                'import importlib\n'
                'import base64\n'
@@ -1174,9 +1642,21 @@ ASSETS = {'config.json': '{\n'
                '    if not all(convert.find_tool(name) for name in ("avifenc", "avifdec")):\n'
                '        raise RuntimeError("Codec AVIF belum tersedia")\n'
                '    if not convert.windows():\n'
-               '        import gi\n'
-               '        gi.require_version("Nemo", "3.0")\n'
-               '        from gi.repository import Nemo\n'
+               '        app_dir = Path(__file__).resolve().parent\n'
+               '        data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / '
+               '".local/share"))\n'
+               '        has_nemo = (data / "nemo-python/extensions/nemo_praktix.py").is_file()\n'
+               '        has_cosmic = app_dir.joinpath("cosmic_menu.py").is_file() and (Path.home() '
+               '/ ".local/bin/praktix-menu").is_file()\n'
+               '        if not has_nemo and not has_cosmic:\n'
+               '            raise RuntimeError("Integrasi menu klik kanan Praktix belum '
+               'terpasang")\n'
+               '        if has_nemo:\n'
+               '            import gi\n'
+               '            gi.require_version("Nemo", "3.0")\n'
+               '            from gi.repository import Nemo\n'
+               '        if has_cosmic and not convert.find_tool("zenity"):\n'
+               '            raise RuntimeError("zenity belum tersedia untuk menu COSMIC Files")\n'
                '        if not Path(__file__).with_name("uninstall.py").is_file():\n'
                '            raise RuntimeError("Uninstaller Praktix belum terpasang")\n'
                '    print(json.dumps({"app": "Praktix", "version": VERSION, "status": "ready"}))\n'
@@ -1252,8 +1732,9 @@ ASSETS = {'config.json': '{\n'
                '        ttk.Label(preview, text="Cara menggunakan", font=("Segoe UI", 11, '
                '"bold")).pack(anchor="w")\n'
                '        ttk.Label(preview, text="1. Atur dan simpan konfigurasi.\\n\\n2. Pilih '
-               'file di Nemo / Explorer.\\n\\n3. Klik kanan → Praktix → tindakan yang '
-               'dibutuhkan.", wraplength=245, style="Muted.TLabel").pack(anchor="w", pady=10)\n'
+               'file di Nemo / COSMIC Files / Explorer.\\n\\n3. Klik kanan → Praktix → tindakan '
+               'yang dibutuhkan.", wraplength=245, style="Muted.TLabel").pack(anchor="w", '
+               'pady=10)\n'
                '        self.pages = {}\n'
                '        for name in ("Watermark", "Bingkai", "Gambar", "PDF", "Aplikasi"):\n'
                '            page = ttk.Frame(self.book, padding=22)\n'
@@ -1573,7 +2054,8 @@ ASSETS = {'config.json': '{\n'
                'check=True)\n'
                '                messagebox.showinfo("Praktix dihapus", "Aplikasi dan pintasan '
                'telah dihapus.\\nSetelah aktivitas salin/pindah file selesai, mulai ulang Nemo '
-               'agar menu klik kanan diperbarui.", parent=self.root)\n'
+               'atau tutup lalu buka kembali COSMIC Files agar menu klik kanan diperbarui.", '
+               'parent=self.root)\n'
                '        except Exception as exc:\n'
                '            messagebox.showerror("Belum dapat menghapus Praktix", str(exc), '
                'parent=self.root)\n'
@@ -1842,6 +2324,7 @@ ASSETS = {'config.json': '{\n'
                  'import json\n'
                  'import os\n'
                  'from pathlib import Path\n'
+                 'import re\n'
                  'import shlex\n'
                  'import shutil\n'
                  'import subprocess\n'
@@ -1895,28 +2378,213 @@ ASSETS = {'config.json': '{\n'
                  "        'Exec=' + desktop_command(launcher, '--uninstall'), ''])\n"
                  '\n'
                  '\n'
-                 'def installed_paths():\n'
+                 'def ron_string(value):\n'
+                 '    return \'"\' + value.replace(\'\\\\\', \'\\\\\\\\\').replace(\'"\', '
+                 '\'\\\\"\') + \'"\'\n'
+                 '\n'
+                 '\n'
+                 'def cosmic_context_actions_path():\n'
+                 "    config_root = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / "
+                 "'.config'))\n"
+                 "    return config_root / 'cosmic/com.system76.CosmicFiles/v1/context_actions'\n"
+                 '\n'
+                 '\n'
+                 'def cosmic_context_action_entry(menu_launcher):\n'
+                 '    launcher = str(menu_launcher)\n'
+                 '    if any(ord(char) < 32 for char in launcher):\n'
+                 "        raise ValueError('Lokasi aplikasi mengandung karakter kontrol')\n"
+                 '    # Quote executable for shlex::split; keep %F unquoted per Freedesktop spec.\n'
+                 '    exec_line = \'"\' + launcher.replace(\'\\\\\', \'\\\\\\\\\').replace(\'"\', '
+                 '\'\\\\"\') + \'" %F\'\n'
+                 "    return '\\n'.join([\n"
+                 "        '    (',\n"
+                 '        \'        name: "Praktix",\',\n'
+                 "        '        confirm: false,',\n"
+                 "        '        selection: Files,',\n"
+                 "        '        steps: [',\n"
+                 "        '            ' + ron_string(exec_line) + ',',\n"
+                 "        '        ],',\n"
+                 "        '    ),',\n"
+                 '    ])\n'
+                 '\n'
+                 '\n'
+                 'def _skip_ws_and_comments(text, pos, end):\n'
+                 '    while pos < end:\n'
+                 '        char = text[pos]\n'
+                 '        if char.isspace():\n'
+                 '            pos += 1\n'
+                 "        elif text[pos:pos + 2] == '//':\n"
+                 "            newline = text.find('\\n', pos + 2, end)\n"
+                 '            pos = end if newline == -1 else newline + 1\n'
+                 "        elif text[pos:pos + 2] == '/*':\n"
+                 "            close = text.find('*/', pos + 2, end)\n"
+                 '            if close == -1:\n'
+                 "                raise RuntimeError('File context_actions COSMIC Files memiliki "
+                 "komentar yang tidak ditutup.')\n"
+                 '            pos = close + 2\n'
+                 '        else:\n'
+                 '            break\n'
+                 '    return pos\n'
+                 '\n'
+                 '\n'
+                 'def parse_ron_list_items(text):\n'
+                 '    """Extract top-level RON list item substrings without external '
+                 'dependencies."""\n'
+                 '    length = len(text)\n'
+                 '    start = _skip_ws_and_comments(text, 0, length)\n'
+                 '    if start == length:\n'
+                 '        return []\n'
+                 "    if text[start] != '[':\n"
+                 "        raise RuntimeError('Format context_actions COSMIC Files tidak dikenali "
+                 '(tidak dimulai dengan "[").\')\n'
+                 '    items = []\n'
+                 '    pos = start + 1\n'
+                 '    item_start = pos\n'
+                 '    depth = 0\n'
+                 '    in_string = False\n'
+                 '    escaped = False\n'
+                 '    list_end = None\n'
+                 '    while pos < length:\n'
+                 '        char = text[pos]\n'
+                 '        if in_string:\n'
+                 '            if escaped:\n'
+                 '                escaped = False\n'
+                 "            elif char == '\\\\':\n"
+                 '                escaped = True\n'
+                 '            elif char == \'"\':\n'
+                 '                in_string = False\n'
+                 '            pos += 1\n'
+                 '            continue\n'
+                 "        if text[pos:pos + 2] == '//':\n"
+                 "            newline = text.find('\\n', pos + 2, length)\n"
+                 '            pos = length if newline == -1 else newline + 1\n'
+                 '            continue\n'
+                 "        if text[pos:pos + 2] == '/*':\n"
+                 "            close = text.find('*/', pos + 2, length)\n"
+                 '            if close == -1:\n'
+                 "                raise RuntimeError('File context_actions COSMIC Files memiliki "
+                 "komentar yang tidak ditutup.')\n"
+                 '            pos = close + 2\n'
+                 '            continue\n'
+                 '        if char == \'"\':\n'
+                 '            in_string = True\n'
+                 "        elif char in '([{':\n"
+                 '            depth += 1\n'
+                 "        elif char in ')]}':\n"
+                 "            if depth == 0 and char == ']':\n"
+                 '                raw = text[item_start:pos].strip()\n'
+                 '                if raw:\n'
+                 '                    items.append(raw)\n'
+                 '                list_end = pos + 1\n'
+                 '                break\n'
+                 '            if depth == 0:\n'
+                 "                raise RuntimeError('Format context_actions COSMIC Files tidak "
+                 "seimbang.')\n"
+                 '            depth -= 1\n'
+                 "        elif char == ',' and depth == 0:\n"
+                 '            raw = text[item_start:pos].strip()\n'
+                 '            if raw:\n'
+                 '                items.append(raw)\n'
+                 '            item_start = pos + 1\n'
+                 '        pos += 1\n'
+                 '    if list_end is None:\n'
+                 "        raise RuntimeError('Format context_actions COSMIC Files tidak ditutup "
+                 'dengan "]".\')\n'
+                 '    trailing = _skip_ws_and_comments(text, list_end, length)\n'
+                 '    if trailing != length:\n'
+                 "        raise RuntimeError('Format context_actions COSMIC Files memiliki data "
+                 'tambahan setelah "]".\')\n'
+                 '    return items\n'
+                 '\n'
+                 '\n'
+                 'def is_praktix_cosmic_entry(item):\n'
+                 '    return bool(re.search(r\'\\bname\\s*:\\s*"Praktix"\', item)) and '
+                 "'praktix-menu' in item\n"
+                 '\n'
+                 '\n'
+                 'def update_cosmic_context_actions(existing_text, menu_launcher, action):\n'
+                 '    """Return updated RON text for context_actions, or None if the file should '
+                 'be removed."""\n'
+                 '    items = [] if not existing_text else parse_ron_list_items(existing_text)\n'
+                 '    kept = [item for item in items if not is_praktix_cosmic_entry(item)]\n'
+                 "    if action == 'uninstall':\n"
+                 '        if not kept:\n'
+                 '            return None\n'
+                 '        if len(kept) == len(items):\n'
+                 '            return existing_text\n'
+                 "        body = '\\n'.join('    ' + item.rstrip().rstrip(',') + ',' for item in "
+                 'kept)\n'
+                 "        return '[\\n' + body + '\\n]\\n'\n"
+                 '    entry = cosmic_context_action_entry(menu_launcher)\n'
+                 "    formatted = ['    ' + item.rstrip().rstrip(',') + ',' for item in kept]\n"
+                 '    formatted.append(entry)\n'
+                 "    return '[\\n' + '\\n'.join(formatted) + '\\n]\\n'\n"
+                 '\n'
+                 '\n'
+                 "def resolve_file_managers(requested='auto'):\n"
+                 "    if requested in (None, '', 'auto'):\n"
+                 '        found = []\n'
+                 "        if shutil.which('nemo'):\n"
+                 "            found.append('nemo')\n"
+                 "        if shutil.which('cosmic-files'):\n"
+                 "            found.append('cosmic')\n"
+                 "        return tuple(found) if found else ('nemo',)\n"
+                 "    if requested == 'both':\n"
+                 "        return ('nemo', 'cosmic')\n"
+                 "    if requested in ('nemo', 'cosmic'):\n"
+                 '        return (requested,)\n'
+                 "    raise ValueError('Pengelola file tidak dikenal: ' + str(requested))\n"
+                 '\n'
+                 '\n'
+                 'def installed_paths(file_managers=None):\n'
                  "    data = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share'))\n"
                  "    app = data / 'praktix'\n"
-                 '    return {\n'
-                 "        'convert.py': app / 'convert.py', 'desktop.py': app / 'desktop.py',\n"
-                 "        'nemo_praktix.py': data / 'nemo-python/extensions/nemo_praktix.py',\n"
+                 '    selected = set(resolve_file_managers() if file_managers is None else '
+                 'file_managers)\n'
+                 '    paths = {\n'
+                 "        'convert.py': app / 'convert.py',\n"
+                 "        'desktop.py': app / 'desktop.py',\n"
                  "        'praktix': Path.home() / '.local/bin/praktix',\n"
-                 "        'logo.png': app / 'logo.png', 'uninstall.py': app / 'uninstall.py',\n"
+                 "        'logo.png': app / 'logo.png',\n"
+                 "        'uninstall.py': app / 'uninstall.py',\n"
                  "        'praktix.desktop': data / "
-                 "'applications/io.github.endyardhie.Praktix.desktop'}\n"
+                 "'applications/io.github.endyardhie.Praktix.desktop',\n"
+                 '    }\n'
+                 "    if 'nemo' in selected:\n"
+                 "        paths['nemo_praktix.py'] = data / "
+                 "'nemo-python/extensions/nemo_praktix.py'\n"
+                 "    if 'cosmic' in selected:\n"
+                 "        paths['cosmic_menu.py'] = app / 'cosmic_menu.py'\n"
+                 "        paths['praktix-menu'] = Path.home() / '.local/bin/praktix-menu'\n"
+                 '    return paths\n'
                  '\n'
                  '\n'
-                 'def manage(assets, action):\n'
-                 '    paths = installed_paths()\n'
+                 'def manage(assets, action, file_managers=None):\n'
+                 "    if action not in ('install', 'uninstall'):\n"
+                 "        raise ValueError('Aksi tidak dikenal: ' + action)\n"
+                 "    if action == 'uninstall':\n"
+                 "        selected = ('nemo', 'cosmic')\n"
+                 '    elif file_managers is None:\n'
+                 "        selected = resolve_file_managers('auto')\n"
+                 '    elif isinstance(file_managers, str):\n'
+                 '        selected = resolve_file_managers(file_managers)\n'
+                 '    else:\n'
+                 '        selected = tuple(file_managers)\n'
+                 '    paths = installed_paths(selected)\n'
                  "    data = paths['convert.py'].parent.parent\n"
                  "    config = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / "
                  "'praktix/config.json'\n"
-                 "    if action not in ('install', 'uninstall'):\n"
-                 "        raise ValueError('Aksi tidak dikenal: ' + action)\n"
+                 "    cosmic_actions_path = cosmic_context_actions_path() if 'cosmic' in selected "
+                 'else None\n'
+                 '    cosmic_updated = None\n'
+                 '    cosmic_existed = False\n'
                  "    if action == 'install':\n"
-                 "        for name in ('convert.py', 'nemo_praktix.py', 'desktop.py', "
-                 "'uninstall.py'):\n"
+                 "        syntax_files = ['convert.py', 'desktop.py', 'uninstall.py']\n"
+                 "        if 'nemo' in selected:\n"
+                 "            syntax_files.append('nemo_praktix.py')\n"
+                 "        if 'cosmic' in selected:\n"
+                 "            syntax_files.append('cosmic_menu.py')\n"
+                 '        for name in syntax_files:\n'
                  '            ast.parse(assets[name])\n'
                  "        defaults = json.loads(assets['config.json'])\n"
                  '        assets = dict(assets)\n'
@@ -1926,6 +2594,27 @@ ASSETS = {'config.json': '{\n'
                  'shlex.quote(str(paths[\'desktop.py\'])) + \' "$@"\\n\'\n'
                  "        assets['praktix.desktop'] = desktop_entry(paths['praktix'], "
                  "paths['logo.png'])\n"
+                 "        if 'cosmic' in selected:\n"
+                 "            assets['praktix-menu'] = '#!/usr/bin/env bash\\nexec "
+                 "/usr/bin/python3 ' + shlex.quote(str(paths['cosmic_menu.py'])) + ' "
+                 '"$@"\\n\'\n'
+                 '    if cosmic_actions_path is not None:\n'
+                 '        if cosmic_actions_path.is_symlink() or any(parent.is_symlink() for '
+                 'parent in (cosmic_actions_path.parent, cosmic_actions_path.parent.parent) if '
+                 'parent.exists()):\n'
+                 "            raise RuntimeError('Target COSMIC Files berupa symlink; tidak "
+                 "diubah: ' + str(cosmic_actions_path))\n"
+                 '        if cosmic_actions_path.exists():\n'
+                 '            if not cosmic_actions_path.is_file():\n'
+                 "                raise RuntimeError('Target COSMIC Files bukan file: ' + "
+                 'str(cosmic_actions_path))\n'
+                 '            cosmic_existed = True\n'
+                 "            existing_cosmic = cosmic_actions_path.read_text(encoding='utf-8')\n"
+                 '            cosmic_updated = update_cosmic_context_actions(existing_cosmic, '
+                 "paths['praktix-menu'], action)\n"
+                 "        elif action == 'install':\n"
+                 "            cosmic_updated = update_cosmic_context_actions('', "
+                 "paths['praktix-menu'], 'install')\n"
                  '    backup = None\n'
                  '    for key, path in paths.items():\n'
                  "        if path.is_symlink() or path.parent == data / 'praktix' and "
@@ -1942,16 +2631,37 @@ ASSETS = {'config.json': '{\n'
                  "Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-'), "
                  'dir=backup_root))\n'
                  '            shutil.copy2(path, backup / key)\n'
+                 '    if cosmic_existed and cosmic_actions_path is not None and (action == '
+                 "'install' or cosmic_updated != existing_cosmic):\n"
+                 '        if backup is None:\n'
+                 "            backup_root = data / 'praktix-backups'\n"
+                 '            backup_root.mkdir(parents=True, exist_ok=True)\n'
+                 '            backup = '
+                 "Path(tempfile.mkdtemp(prefix=datetime.datetime.now().strftime('%Y%m%d-%H%M%S-'), "
+                 'dir=backup_root))\n'
+                 "        shutil.copy2(cosmic_actions_path, backup / 'cosmic_context_actions')\n"
                  '    changed = []\n'
+                 '    cosmic_changed = False\n'
                  '    created_config = False\n'
                  '    try:\n'
                  '        for key, path in paths.items():\n'
                  "            if action == 'install':\n"
-                 "                atomic_write(path, assets[key], 0o755 if key == 'praktix' else "
-                 '0o644)\n'
+                 "                atomic_write(path, assets[key], 0o755 if key in ('praktix', "
+                 "'praktix-menu') else 0o644)\n"
                  '            else:\n'
                  '                path.unlink(missing_ok=True)\n'
                  '            changed.append((key, path))\n'
+                 '        if cosmic_actions_path is not None:\n'
+                 "            if action == 'install':\n"
+                 '                atomic_write(cosmic_actions_path, cosmic_updated, 0o644)\n'
+                 '                cosmic_changed = True\n'
+                 '            elif cosmic_existed:\n'
+                 '                if cosmic_updated is None:\n'
+                 '                    cosmic_actions_path.unlink(missing_ok=True)\n'
+                 '                    cosmic_changed = True\n'
+                 '                elif cosmic_updated != existing_cosmic:\n'
+                 '                    atomic_write(cosmic_actions_path, cosmic_updated, 0o644)\n'
+                 '                    cosmic_changed = True\n'
                  "        if action == 'install':\n"
                  '            config.parent.mkdir(parents=True, exist_ok=True)\n'
                  '            try:\n'
@@ -1968,6 +2678,13 @@ ASSETS = {'config.json': '{\n'
                  '                os.replace(saved, path)\n'
                  '            else:\n'
                  '                path.unlink(missing_ok=True)\n'
+                 '        if cosmic_changed and cosmic_actions_path is not None:\n'
+                 "            saved_cosmic = backup / 'cosmic_context_actions' if backup else "
+                 'None\n'
+                 '            if saved_cosmic and saved_cosmic.exists():\n'
+                 '                os.replace(saved_cosmic, cosmic_actions_path)\n'
+                 '            else:\n'
+                 '                cosmic_actions_path.unlink(missing_ok=True)\n'
                  '        if created_config:\n'
                  '            config.unlink(missing_ok=True)\n'
                  '        raise\n'
@@ -1979,7 +2696,11 @@ ASSETS = {'config.json': '{\n'
                  "        print('Backup:', backup)\n"
                  "    if action == 'install':\n"
                  "        print('Aplikasi: cari Praktix di daftar aplikasi.')\n"
-                 "        print('Menu Nemo: Praktix > Konversi Gambar / Kompres PDF')\n"
+                 "        if 'nemo' in selected:\n"
+                 "            print('Menu Nemo: Praktix > Konversi Gambar / Kompres PDF')\n"
+                 "        if 'cosmic' in selected:\n"
+                 "            print('Menu COSMIC Files: klik kanan file > Praktix')\n"
+                 "            print('Aksi COSMIC Files:', cosmic_actions_path)\n"
                  "        print('Pengaturan:', config)\n"
                  "        print('CLI:', paths['praktix'])\n"
                  "        print('Uninstall: Praktix > Aplikasi > Hapus Praktix')\n"
@@ -1991,9 +2712,19 @@ ASSETS = {'config.json': '{\n'
                  'if __name__ == "__main__":\n'
                  '    manage({}, "uninstall")\n'}
 
-manage(ASSETS, sys.argv[1])
+manage(ASSETS, sys.argv[1], sys.argv[3] or None)
 if sys.argv[1] == 'install' and sys.argv[2] == "1":
     exec(compile(ASSETS['migrate_legacy.py'], '<Praktix migration>', 'exec'), {'__name__': '__main__'})
 INSTALL_PY
 
-printf '\nSelesai. Setelah aktivitas salin/pindah file selesai, jalankan:\n\n  nemo -q\n\nLalu buka kembali Nemo.\n'
+if [[ "$action" == install ]]; then
+    printf '\nSelesai.\n'
+    if [[ "$selected_managers" == nemo || "$selected_managers" == both ]]; then
+        printf '\nUntuk Nemo, setelah aktivitas salin/pindah file selesai, jalankan:\n\n  nemo -q\n\nLalu buka kembali Nemo.\n'
+    fi
+    if [[ "$selected_managers" == cosmic || "$selected_managers" == both ]]; then
+        printf '\nUntuk COSMIC Files (Pop!_OS), tutup lalu buka kembali COSMIC Files bila menu Praktix belum muncul.\nKlik kanan file gambar atau PDF, lalu pilih Praktix.\n'
+    fi
+else
+    printf '\nSelesai. Tutup lalu buka kembali Nemo / COSMIC Files agar menu klik kanan diperbarui.\n'
+fi

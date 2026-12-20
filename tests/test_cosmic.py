@@ -1,0 +1,207 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+import cosmic_menu
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+manager = load('cosmic_manager', ROOT / 'scripts/manage_install.py')
+builder = load('cosmic_builder', ROOT / 'scripts/build_installer.py')
+
+
+class CosmicMenuTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_classify_files_accepts_images_pdfs_and_file_uris(self):
+        img1 = self.root / 'foto satu.png'
+        img2 = self.root / 'produk.AVIF'
+        pdf = self.root / 'dokumen.pdf'
+        folder = self.root / 'folder'
+        other = self.root / 'catatan.txt'
+        folder.mkdir()
+        for f in (img1, img2, pdf, other):
+            f.write_bytes(b'data')
+
+        kind, paths = cosmic_menu.classify_files([img1.as_uri(), str(img2)])
+        self.assertEqual(kind, 'image')
+        self.assertEqual(paths, [str(img1), str(img2)])
+
+        kind, paths = cosmic_menu.classify_files([str(pdf)])
+        self.assertEqual(kind, 'pdf')
+        self.assertEqual(paths, [str(pdf)])
+
+        with self.assertRaises(ValueError):
+            cosmic_menu.classify_files([])
+        with self.assertRaises(ValueError):
+            cosmic_menu.classify_files([str(img1), str(pdf)])
+        with self.assertRaises(ValueError):
+            cosmic_menu.classify_files([str(folder)])
+        with self.assertRaises(ValueError):
+            cosmic_menu.classify_files([str(other)])
+        with self.assertRaises(ValueError):
+            cosmic_menu.classify_files(['file://remote-host/share/foto.png'])
+
+    def test_choose_action_handles_cancel_selection_and_invalid(self):
+        with patch.object(cosmic_menu.shutil, 'which', return_value='/usr/bin/zenity'):
+            with patch.object(cosmic_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', '')):
+                self.assertIsNone(cosmic_menu.choose_action('image', 2))
+            with patch.object(cosmic_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '\n', '')):
+                self.assertIsNone(cosmic_menu.choose_action('pdf', 1))
+            with patch.object(cosmic_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'webp:standard\n', '')):
+                self.assertEqual(cosmic_menu.choose_action('image', 3), ('webp', 'standard'))
+            with patch.object(cosmic_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'compress-pdf:small\n', '')):
+                self.assertEqual(cosmic_menu.choose_action('pdf', 1), ('compress-pdf', 'small'))
+            with patch.object(cosmic_menu.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'bogus:high\n', '')):
+                with self.assertRaises(ValueError):
+                    cosmic_menu.choose_action('image', 1)
+
+    def test_launch_convert_writes_utf8_request_and_spawns_engine(self):
+        data = self.root / 'data'
+        script = data / 'praktix/convert.py'
+        script.parent.mkdir(parents=True)
+        script.write_text('# stub\n')
+        captured = {}
+
+        def fake_popen(cmd, **kwargs):
+            captured['cmd'] = cmd
+            captured['kwargs'] = kwargs
+            request_path = Path(cmd[3])
+            captured['payload'] = json.loads(request_path.read_text(encoding='utf-8'))
+            request_path.unlink(missing_ok=True)
+
+        with patch.dict(os.environ, XDG_DATA_HOME=str(data)):
+            with patch.object(cosmic_menu.subprocess, 'Popen', side_effect=fake_popen):
+                cosmic_menu.launch_convert('avif', 'high', ['/tmp/foto ü.png'])
+
+        self.assertEqual(captured['cmd'][:3], ['/usr/bin/python3', str(script), '--request'])
+        self.assertTrue(captured['kwargs'].get('start_new_session'))
+        self.assertEqual(
+            captured['payload'],
+            {'format': 'avif', 'mode': 'high', 'files': ['/tmp/foto ü.png']},
+        )
+
+
+@unittest.skipIf(sys.platform == 'win32', 'Linux COSMIC Files installer only')
+class CosmicInstallerTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        env = patch.dict(
+            os.environ,
+            XDG_CONFIG_HOME=str(self.root / 'config'),
+            XDG_DATA_HOME=str(self.root / 'data'),
+        )
+        env.start()
+        self.addCleanup(env.stop)
+        home = patch.object(Path, 'home', return_value=self.root)
+        home.start()
+        self.addCleanup(home.stop)
+
+    def test_ron_entry_quotes_paths_with_spaces_for_shlex(self):
+        launcher = Path('/home/endy ardhie/.local/bin/praktix-menu')
+        rendered = manager.update_cosmic_context_actions('', launcher, 'install')
+        self.assertIn('name: "Praktix"', rendered)
+        self.assertIn('selection: Files', rendered)
+        self.assertIn('confirm: false', rendered)
+        step_line = [line.strip() for line in rendered.splitlines() if 'praktix-menu' in line][0]
+        # Strip trailing comma and decode RON string literal.
+        ron_literal = step_line.rstrip(',')
+        decoded = json.loads(ron_literal)
+        self.assertEqual(shlex.split(decoded), [str(launcher), '%F'])
+
+    def test_update_preserves_custom_entries_and_is_idempotent(self):
+        launcher = Path('/home/endy/.local/bin/praktix-menu')
+        existing = """// User actions
+[
+    (
+        name: "Custom (a, b)",
+        confirm: false,
+        selection: Any,
+        steps: [
+            "sh -c 'echo [hi], there'",
+        ],
+    ),
+]
+"""
+        once = manager.update_cosmic_context_actions(existing, launcher, 'install')
+        twice = manager.update_cosmic_context_actions(once, launcher, 'install')
+        self.assertEqual(once, twice)
+        self.assertEqual(twice.count('name: "Praktix"'), 1)
+        self.assertIn('name: "Custom (a, b)"', twice)
+        self.assertIn("echo [hi], there", twice)
+
+        removed = manager.update_cosmic_context_actions(twice, launcher, 'uninstall')
+        self.assertIsNotNone(removed)
+        self.assertNotIn('name: "Praktix"', removed)
+        self.assertIn('name: "Custom (a, b)"', removed)
+
+        only_praktix = manager.update_cosmic_context_actions('', launcher, 'install')
+        self.assertIsNone(manager.update_cosmic_context_actions(only_praktix, launcher, 'uninstall'))
+
+        with self.assertRaises(RuntimeError):
+            manager.update_cosmic_context_actions('not-a-list', launcher, 'install')
+
+    def test_install_and_uninstall_cosmic_only_preserves_unrelated_actions_and_data(self):
+        actions_file = manager.cosmic_context_actions_path()
+        actions_file.parent.mkdir(parents=True)
+        actions_file.write_text(
+            '[\n    (\n        name: "Open in Terminal",\n        confirm: false,\n        selection: Folders,\n        steps: [\n            "cosmic-term",\n        ],\n    ),\n]\n',
+            encoding='utf-8',
+        )
+        manager.manage(builder.build_assets(), 'install', file_managers=('cosmic',))
+        app = self.root / 'data/praktix'
+        self.assertTrue((app / 'cosmic_menu.py').is_file())
+        self.assertTrue((self.root / '.local/bin/praktix-menu').is_file())
+        self.assertFalse((self.root / 'data/nemo-python/extensions/nemo_praktix.py').exists())
+        installed_ron = actions_file.read_text(encoding='utf-8')
+        self.assertIn('name: "Open in Terminal"', installed_ron)
+        self.assertIn('name: "Praktix"', installed_ron)
+
+        manager.manage({}, 'uninstall')
+        self.assertFalse((app / 'cosmic_menu.py').exists())
+        self.assertFalse((self.root / '.local/bin/praktix-menu').exists())
+        self.assertFalse((app / 'desktop.py').exists())
+        remaining_ron = actions_file.read_text(encoding='utf-8')
+        self.assertIn('name: "Open in Terminal"', remaining_ron)
+        self.assertNotIn('name: "Praktix"', remaining_ron)
+        self.assertTrue((self.root / 'config/praktix/config.json').is_file())
+
+    def test_uninstall_removes_context_actions_when_empty(self):
+        actions_file = manager.cosmic_context_actions_path()
+        manager.manage(builder.build_assets(), 'install', file_managers=('cosmic',))
+        self.assertTrue(actions_file.is_file())
+        manager.manage({}, 'uninstall')
+        self.assertFalse(actions_file.exists())
+
+    def test_resolve_file_managers_auto_detects_cosmic(self):
+        def fake_which(name):
+            return '/usr/bin/cosmic-files' if name == 'cosmic-files' else None
+
+        with patch.object(manager.shutil, 'which', side_effect=fake_which):
+            self.assertEqual(manager.resolve_file_managers('auto'), ('cosmic',))
+        with patch.object(manager.shutil, 'which', return_value=None):
+            self.assertEqual(manager.resolve_file_managers('auto'), ('nemo',))
+
+
+if __name__ == '__main__':
+    unittest.main()

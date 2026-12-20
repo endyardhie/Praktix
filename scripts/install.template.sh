@@ -6,6 +6,7 @@ action=install
 skip_deps=0
 check_only=0
 replace_legacy=0
+file_manager=auto
 
 fail() { printf '\n[ERROR] %s\n' "$*" >&2; exit 1; }
 trap 'printf "\n[ERROR] Gagal pada baris %s. Periksa pesan di atas.\n" "$LINENO" >&2' ERR
@@ -16,20 +17,24 @@ for option in "$@"; do
         --no-deps) skip_deps=1 ;;
         --check) check_only=1 ;;
         --replace-legacy) replace_legacy=1 ;;
+        --file-manager=auto|--file-manager=nemo|--file-manager=cosmic|--file-manager=both)
+            file_manager="${option#*=}" ;;
         --version) printf 'Praktix %s\n' "$VERSION"; exit 0 ;;
         --help|-h)
             cat <<'HELP'
 Praktix
 Penggunaan: bash install-praktix.sh [opsi]
 
-  --check       Periksa dependensi tanpa memasang atau mengubah file
-  --no-deps     Pasang file saja; dependensi tetap harus tersedia
-  --uninstall   Hapus converter, launcher, dan menu milik pengguna ini
-  --replace-legacy  Setelah Praktix siap, lepas Convert-Image dan Nemo-Compress-PDF
-  --version     Tampilkan versi
-  --help        Tampilkan bantuan
+  --check             Periksa dependensi tanpa memasang atau mengubah file
+  --no-deps           Pasang file saja; dependensi tetap harus tersedia
+  --file-manager=MODE Pilih integrasi: auto (bawaan), nemo, cosmic, atau both
+  --uninstall         Hapus converter, launcher, dan menu milik pengguna ini
+  --replace-legacy    Setelah Praktix siap, lepas Convert-Image dan Nemo-Compress-PDF
+  --version           Tampilkan versi
+  --help              Tampilkan bantuan
 
 Jalankan sebagai pengguna desktop biasa, tanpa sudo di depan installer.
+Mendukung Linux Mint Cinnamon (Nemo) dan Pop!_OS (COSMIC Files).
 HELP
             exit 0 ;;
         *) fail "Opsi tidak dikenal: $option (lihat --help)" ;;
@@ -44,18 +49,52 @@ fi
 [[ -x /usr/bin/python3 ]] || fail 'Python sistem tidak ditemukan: /usr/bin/python3'
 
 printf '\nPraktix v%s\n\n' "$VERSION"
+selected_managers=""
 if [[ "$action" == install ]]; then
-    command -v nemo >/dev/null || fail 'Nemo tidak ditemukan. Gunakan Linux Mint Cinnamon / desktop dengan Nemo.'
+    has_nemo=0
+    has_cosmic=0
+    command -v nemo >/dev/null && has_nemo=1
+    command -v cosmic-files >/dev/null && has_cosmic=1
+    case "$file_manager" in
+        auto)
+            if (( has_nemo && has_cosmic )); then
+                selected_managers=both
+            elif (( has_cosmic )); then
+                selected_managers=cosmic
+            elif (( has_nemo )); then
+                selected_managers=nemo
+            else
+                fail 'Nemo maupun COSMIC Files tidak ditemukan. Gunakan Linux Mint Cinnamon (Nemo) atau Pop!_OS (COSMIC Files).'
+            fi ;;
+        nemo)
+            (( has_nemo )) || fail 'Nemo tidak ditemukan. Gunakan --file-manager=cosmic untuk Pop!_OS / COSMIC Files.'
+            selected_managers=nemo ;;
+        cosmic)
+            (( has_cosmic )) || fail 'COSMIC Files (cosmic-files) tidak ditemukan. Gunakan --file-manager=nemo untuk Nemo.'
+            selected_managers=cosmic ;;
+        both)
+            (( has_nemo )) || fail 'Nemo tidak ditemukan untuk --file-manager=both.'
+            (( has_cosmic )) || fail 'COSMIC Files tidak ditemukan untuk --file-manager=both.'
+            selected_managers=both ;;
+    esac
+    use_nemo=0
+    use_cosmic=0
+    [[ "$selected_managers" == nemo || "$selected_managers" == both ]] && use_nemo=1
+    [[ "$selected_managers" == cosmic || "$selected_managers" == both ]] && use_cosmic=1
+    printf 'Integrasi pengelola file: %s\n\n' "$selected_managers"
     if (( skip_deps == 0 && check_only == 0 )); then
         command -v apt-get >/dev/null || fail 'Pemasangan otomatis memerlukan APT. Pasang dependensi manual, lalu gunakan --no-deps.'
         command -v sudo >/dev/null || fail 'sudo tidak tersedia.'
-        # Mint calls this package python-nemo; Ubuntu/Debian use nemo-python.
-        nemo_binding=python-nemo
-        if [[ -r /etc/os-release ]]; then
-            distro_id="$(. /etc/os-release; printf '%s' "${ID:-}")"
-            [[ "$distro_id" == linuxmint ]] || nemo_binding=nemo-python
+        packages=(python3 python3-pil python3-tk python3-reportlab python3-pypdf libavif-bin zenity)
+        if (( use_nemo )); then
+            # Mint calls this package python-nemo; Ubuntu/Debian use nemo-python.
+            nemo_binding=python-nemo
+            if [[ -r /etc/os-release ]]; then
+                distro_id="$(. /etc/os-release; printf '%s' "${ID:-}")"
+                [[ "$distro_id" == linuxmint ]] || nemo_binding=nemo-python
+            fi
+            packages+=("$nemo_binding" python3-gi gir1.2-nemo-3.0)
         fi
-        packages=(python3 "$nemo_binding" python3-gi gir1.2-nemo-3.0 python3-pil python3-tk python3-reportlab python3-pypdf libavif-bin zenity)
         missing=()
         for package in "${packages[@]}"; do
             if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" != 'install ok installed' ]]; then
@@ -74,11 +113,14 @@ if [[ "$action" == install ]]; then
         fi
     fi
     printf '[2/3] Memeriksa dependensi...\n'
-    /usr/bin/python3 - <<'CHECK_PY'
+    /usr/bin/python3 - "$selected_managers" <<'CHECK_PY'
 import shutil
 import sys
 import os
 from pathlib import Path
+selected = sys.argv[1]
+use_nemo = selected in ('nemo', 'both')
+use_cosmic = selected in ('cosmic', 'both')
 vendor = Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share')) / 'praktix/vendor'
 if vendor.is_dir():
     sys.path.insert(0, str(vendor))
@@ -88,15 +130,21 @@ for module in ('reportlab', 'pypdf', 'tkinter'):
         __import__(module)
     except ImportError as exc:
         errors.append('Dependensi PDF: ' + str(exc))
-for program in ('nemo', 'avifenc', 'avifdec', 'zenity'):
+programs = ['avifenc', 'avifdec', 'zenity']
+if use_nemo:
+    programs.append('nemo')
+if use_cosmic:
+    programs.append('cosmic-files')
+for program in programs:
     if not shutil.which(program):
         errors.append('Program belum tersedia: ' + program)
-try:
-    import gi
-    gi.require_version('Nemo', '3.0')
-    from gi.repository import Nemo
-except (ImportError, ValueError) as exc:
-    errors.append('Binding Nemo / GI: ' + str(exc))
+if use_nemo:
+    try:
+        import gi
+        gi.require_version('Nemo', '3.0')
+        from gi.repository import Nemo
+    except (ImportError, ValueError) as exc:
+        errors.append('Binding Nemo / GI: ' + str(exc))
 try:
     from PIL import Image, ImageCms, features
     if not features.check('jpg'):
@@ -114,17 +162,27 @@ CHECK_PY
         printf '\nPemeriksaan selesai; tidak ada file yang diubah.\n'
         exit 0
     fi
-    printf '[3/3] Memasang aplikasi dan submenu...\n'
+    printf '[3/3] Memasang aplikasi dan menu klik kanan...\n'
 fi
 
-/usr/bin/python3 - "$action" "$replace_legacy" <<'INSTALL_PY'
+/usr/bin/python3 - "$action" "$replace_legacy" "$selected_managers" <<'INSTALL_PY'
 __MANAGER__
 
 __ASSETS__
 
-manage(ASSETS, sys.argv[1])
+manage(ASSETS, sys.argv[1], sys.argv[3] or None)
 if sys.argv[1] == 'install' and __REPLACE_LEGACY__:
     exec(compile(ASSETS['migrate_legacy.py'], '<Praktix migration>', 'exec'), {'__name__': '__main__'})
 INSTALL_PY
 
-printf '\nSelesai. Setelah aktivitas salin/pindah file selesai, jalankan:\n\n  nemo -q\n\nLalu buka kembali Nemo.\n'
+if [[ "$action" == install ]]; then
+    printf '\nSelesai.\n'
+    if [[ "$selected_managers" == nemo || "$selected_managers" == both ]]; then
+        printf '\nUntuk Nemo, setelah aktivitas salin/pindah file selesai, jalankan:\n\n  nemo -q\n\nLalu buka kembali Nemo.\n'
+    fi
+    if [[ "$selected_managers" == cosmic || "$selected_managers" == both ]]; then
+        printf '\nUntuk COSMIC Files (Pop!_OS), tutup lalu buka kembali COSMIC Files bila menu Praktix belum muncul.\nKlik kanan file gambar atau PDF, lalu pilih Praktix.\n'
+    fi
+else
+    printf '\nSelesai. Tutup lalu buka kembali Nemo / COSMIC Files agar menu klik kanan diperbarui.\n'
+fi

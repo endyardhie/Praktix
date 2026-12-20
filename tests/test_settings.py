@@ -199,7 +199,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(keep.read_bytes(), b'original')
 
     def test_legacy_cleanup_identifies_backs_up_and_preserves_unrelated_files(self):
-        manager.manage(builder.build_assets(), 'install')
+        manager.manage(builder.build_assets(), 'install', file_managers=('nemo',))
         legacy = self.root / 'data/nemo-python/extensions/nemo_img2avif.py'
         legacy.write_text('# Nemo img2avif old menu')
         unknown = legacy.with_name('compress_pdf.py'); unknown.write_text('my unrelated script')
@@ -218,7 +218,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse(any(call.args[0][0] == 'sudo' for call in calls.call_args_list))
 
     def test_failed_praktix_check_keeps_legacy_apps(self):
-        manager.manage(builder.build_assets(), 'install')
+        manager.manage(builder.build_assets(), 'install', file_managers=('nemo',))
         legacy = self.root / 'data/nemo-python/extensions/nemo_img2avif.py'; legacy.write_text('# Nemo img2avif')
         with patch.object(migration.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'self-check')):
             with self.assertRaises(subprocess.CalledProcessError): migration.migrate()

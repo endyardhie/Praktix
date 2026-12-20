@@ -7,11 +7,11 @@
 <p align="center">Konversi gambar dan kompres PDF dari menu klik kanan.<br>Untuk foto produk, dokumen kerja, dan kebutuhan sehari-hari.</p>
 
 <p align="center">
-  <strong>Linux / Nemo · Windows 10/11 x64 · Offline · Gratis &amp; open source</strong>
+  <strong>Linux (Nemo &amp; COSMIC Files) · Windows 10/11 x64 · Offline · Gratis &amp; open source</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/endyardhie/Praktix/releases/download/v0.3.0/install-praktix.sh"><strong>Unduh untuk Linux</strong></a>
+  <a href="https://raw.githubusercontent.com/endyardhie/Praktix/main/install-praktix.sh"><strong>Unduh untuk Linux (Nemo &amp; Pop!_OS / COSMIC Files)</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/endyardhie/Praktix/releases/download/v0.3.0/Praktix-0.3.0-Windows-x64-Setup.exe"><strong>Unduh untuk Windows</strong></a>
   &nbsp; · &nbsp;
@@ -20,7 +20,7 @@
   <a href="#langkah-berikutnya">Rencana pengembangan</a>
 </p>
 
-![Praktix — File Beres. Kerja Praktis. Konversi gambar dan kompres PDF untuk Linux/Nemo dan Windows.](assets/branding/poster.png)
+![Praktix — File Beres. Kerja Praktis. Konversi gambar dan kompres PDF untuk Linux (Nemo & COSMIC Files) dan Windows.](assets/branding/poster.png)
 
 ## Satu aplikasi untuk pekerjaan yang berulang
 
@@ -49,7 +49,7 @@ Keduanya kini dikembangkan dalam satu aplikasi dengan satu installer untuk masin
 | **Mengatur aplikasi** | Buka Praktix dari daftar aplikasi untuk menyimpan preset, mengatur edit gambar, atau uninstall. |
 | **Mengecilkan PDF** | Optimalkan PDF dengan tiga pilihan kualitas. Teks tetap berupa teks, bukan diubah menjadi gambar. |
 | **Mengolah banyak file** | Proses beberapa gambar atau beberapa PDF dalam satu antrean. |
-| **Bekerja dari klik kanan** | Akses langsung melalui Nemo di Linux atau File Explorer di Windows. |
+| **Bekerja dari klik kanan** | Akses langsung melalui Nemo, COSMIC Files (Pop!_OS), atau File Explorer di Windows. |
 | **Menjaga file asli** | Hasil disimpan terpisah; nama yang sama diberi nomor agar tidak tertimpa. |
 | **Melihat hasil pekerjaan** | Pantau progres, batalkan antrean, dan lihat ringkasan ukuran sebelum–sesudah. |
 
@@ -99,7 +99,22 @@ nemo -q
 
 Buka kembali Nemo untuk melihat menu **Praktix**. Pengaturan dapat dibuka dengan menjalankan `~/.local/bin/praktix`.
 
-Target utama adalah **Linux Mint 22.x dengan Nemo**. Ubuntu/Debian memerlukan Nemo; integrasi pengelola file lain belum tersedia.
+</details>
+
+<details>
+<summary><strong>Pop!_OS / COSMIC Files</strong></summary>
+
+Unduh [installer Linux terbaru](https://raw.githubusercontent.com/endyardhie/Praktix/main/install-praktix.sh) (mendukung COSMIC Files dan Nemo), simpan di **Downloads**, lalu jalankan:
+
+```bash
+bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
+```
+
+Gunakan akun desktop biasa (tanpa `sudo` di depan). Installer otomatis mendeteksi **COSMIC Files** (`cosmic-files`), memasang dependensi yang diperlukan tanpa paket Nemo, dan menambahkan aksi klik kanan **Praktix** ke `~/.config/cosmic/com.system76.CosmicFiles/v1/context_actions` tanpa menghapus aksi kustom yang sudah ada.
+
+Untuk memilih mode secara manual, gunakan `--file-manager=cosmic`, `--file-manager=nemo`, atau `--file-manager=both`.
+
+Tutup lalu buka kembali **COSMIC Files** bila menu belum muncul. Pilih satu atau beberapa file gambar atau PDF, lalu **klik kanan → Praktix**. Pengaturan dapat dibuka dari daftar aplikasi atau `~/.local/bin/praktix`.
 
 </details>
 
@@ -150,7 +165,7 @@ Lihat [panduan lanjutan](docs/advanced.md) untuk rincian dan batasan pengolahan 
 <details>
 <summary><strong>Bagaimana memperbarui atau menghapus Praktix?</strong></summary>
 
-Jalankan installer versi baru untuk memperbarui. Di Linux, gunakan `bash install-praktix.sh --uninstall` untuk menghapus, lalu mulai ulang Nemo. Di Windows, buka **Settings → Apps → Praktix → Uninstall**. File hasil dan file asli tetap tersimpan.
+Jalankan installer versi baru untuk memperbarui. Di Linux, gunakan `bash install-praktix.sh --uninstall` untuk menghapus, lalu mulai ulang Nemo atau tutup lalu buka kembali COSMIC Files. Di Windows, buka **Settings → Apps → Praktix → Uninstall**. File hasil dan file asli tetap tersimpan.
 
 Untuk mengganti Convert-Image dan Nemo-Compress-PDF sekaligus, jalankan installer Linux dengan opsi `--replace-legacy`. Praktix dipasang dan diperiksa dahulu; berkas aplikasi lama yang dikenali dicadangkan sebelum dilepas. Jika sebelumnya memasang paket `nemo-compress-pdf`, installer meminta sudo untuk menghapus paket tersebut tanpa autoremove dependensi bersama. Foto, PDF, pengaturan, dan log lama tetap disimpan. Lihat [panduan migrasi](docs/migration.md).
 
