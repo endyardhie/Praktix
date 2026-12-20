@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-20
+
+- Tambahkan dukungan Pop!_OS / COSMIC Files melalui `~/.config/cosmic/com.system76.CosmicFiles/v1/context_actions` dan dialog pilihan aksi `zenity`.
+- Perbarui installer Linux agar otomatis mendeteksi Nemo dan/atau COSMIC Files (dengan opsi `--file-manager=auto|nemo|cosmic|both`).
+- Perbaiki tampilan kecil pada layar HiDPI (mis. skala 200% di Pop!_OS COSMIC) dengan deteksi otomatis `cosmic-randr`, `Xft.dpi`, `GDK_SCALE`, dan override `PRAKTIX_SCALE`.
+- Skalakan ukuran jendela, padding, dropdown, checkbox, logo, dan pratinjau agar tajam pada layar beresolusi tinggi.
+- Rapikan `README.md` dan tambahkan petunjuk Pop!_OS / COSMIC Files.
+
 ## 0.3.0 — 2026-12-14
 
 - Jadikan jendela aplikasi khusus pengaturan; hapus pemilih sumber dan tombol konversi/kompresi.

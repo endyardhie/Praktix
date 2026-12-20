@@ -203,5 +203,71 @@ class CosmicInstallerTests(unittest.TestCase):
             self.assertEqual(manager.resolve_file_managers('auto'), ('nemo',))
 
 
+class HiDpiScaleTests(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / 'src'))
+        import desktop
+        self.desktop = desktop
+
+    def test_parse_cosmic_output_info_prefers_xwayland_primary(self):
+        sample = """
+output "HDMI-A-1" enabled=#true {
+  scale 1.00
+  xwayland_primary #false
+  modes {
+    mode 1920 1080 60000 current=#true preferred=#true
+  }
+}
+output "eDP-1" enabled=#true {
+  description make="Samsung Display Corp." model="0x4142"
+  scale 2.00
+  xwayland_primary #true
+  modes {
+    mode 3840 2160 60001 current=#true preferred=#true
+  }
+}
+"""
+        self.assertEqual(self.desktop.parse_cosmic_output_info(sample), (2.0, 3840))
+
+    def test_detect_ui_scale_handles_cosmic_xrdb_override_and_double_scale_guard(self):
+        from unittest.mock import MagicMock
+        sample = """
+output "eDP-1" enabled=#true {
+  scale 2.00
+  xwayland_primary #true
+  modes {
+    mode 3840 2160 60001 current=#true preferred=#true
+  }
+}
+"""
+        unscaled_root = MagicMock()
+        unscaled_root.winfo_screenwidth.return_value = 3840
+        unscaled_root.winfo_fpixels.return_value = 96.0
+        scaled_root = MagicMock()
+        scaled_root.winfo_screenwidth.return_value = 1920
+        scaled_root.winfo_fpixels.return_value = 96.0
+
+        def fake_which(name):
+            return '/usr/bin/' + name if name == 'cosmic-randr' else None
+
+        with patch.object(self.desktop.convert, 'windows', return_value=False), \
+             patch.dict(os.environ, {}, clear=False), \
+             patch.object(self.desktop.shutil, 'which', side_effect=fake_which), \
+             patch.object(self.desktop.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, sample, '')):
+            os.environ.pop('PRAKTIX_SCALE', None)
+            os.environ.pop('GDK_SCALE', None)
+            self.assertEqual(self.desktop.detect_ui_scale(unscaled_root), 2.0)
+            self.assertEqual(self.desktop.detect_ui_scale(scaled_root), 1.0)
+            self.desktop.apply_ui_scale(unscaled_root)
+            unscaled_root.tk.call.assert_called_once_with('tk', 'scaling', (96.0 / 72.0) * 2.0)
+
+        with patch.object(self.desktop.convert, 'windows', return_value=False), \
+             patch.dict(os.environ, PRAKTIX_SCALE='1.75'):
+            self.assertEqual(self.desktop.detect_ui_scale(unscaled_root), 1.75)
+
+        self.assertEqual(self.desktop.parse_xft_dpi('Xft.dpi: 192\n'), 192.0)
+        self.assertIsNone(self.desktop.parse_xft_dpi('Xcursor.size: 24\n'))
+
+
 if __name__ == '__main__':
     unittest.main()
