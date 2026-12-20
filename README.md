@@ -1,12 +1,13 @@
 ![Praktix — File Beres. Kerja Praktis. Konversi gambar dan kompres PDF untuk Linux (Nemo & COSMIC Files) dan Windows.](assets/branding/poster.png)
 
-<h1 align="center">Praktix</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/wordmark-dark.png">
+    <img src="assets/branding/wordmark-light.png" width="280" alt="Praktix">
+  </picture>
+</h1>
 <p align="center"><strong>File Beres. Kerja Praktis.</strong></p>
 <p align="center">Konversi gambar dan kompres PDF langsung dari menu klik kanan.<br>Untuk foto produk, dokumen kerja, dan kebutuhan sehari-hari.</p>
-
-<p align="center">
-  <img src="assets/branding/logo.png" width="104" alt="Logo Praktix — huruf P dengan dokumen dan panah konversi">
-</p>
 
 <p align="center">
   <strong>🐧 Linux (Nemo &amp; COSMIC Files) &nbsp;·&nbsp; 🪟 Windows 10/11 x64 &nbsp;·&nbsp; 🔒 Offline &nbsp;·&nbsp; 💚 Gratis &amp; open source</strong>
