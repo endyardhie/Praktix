@@ -25,6 +25,7 @@ manager = load('cosmic_manager', ROOT / 'scripts/manage_install.py')
 builder = load('cosmic_builder', ROOT / 'scripts/build_installer.py')
 
 
+@unittest.skipIf(sys.platform == 'win32', 'Linux COSMIC Files menu only')
 class CosmicMenuTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
