@@ -158,9 +158,15 @@ def switch_image(width, height, on, colors):
 
 
 def swap_element(layout, old, new):
-    return [(new if name == old else name,
-             dict(options, children=swap_element(options["children"], old, new)) if "children" in options else options)
-            for name, options in layout]
+    """Replace element `old` in a ttk layout. Its "border" flag goes too: that draws it over its children."""
+    result = []
+    for name, options in layout:
+        if "children" in options:
+            options = dict(options, children=swap_element(options["children"], old, new))
+        if name == old:
+            name, options = new, {key: value for key, value in options.items() if key != "border"}
+        result.append((name, options))
+    return result
 
 
 def parse_cosmic_output_info(kdl_text):
@@ -496,16 +502,18 @@ class App:
         st.configure("Danger.TButton", foreground=c["danger"])
         st.configure("TCheckbutton", background=c["card"], foreground=c["text"], padding=(0, px(4)))
         st.map("TCheckbutton", background=[], foreground=[("disabled", c["muted"])])
-        st.configure("Nav.TRadiobutton", background=c["bg"], foreground=c["text"], padding=(px(12), px(8)), font=(f, 11))
+        st.configure("Nav.TRadiobutton", background=c["bg"], foreground=c["text"], padding=(px(14), px(9)), font=(f, 11))
         st.map("Nav.TRadiobutton", background=[], font=[("selected", (f, 11, "bold"))])
         st.configure("Seg.TRadiobutton", background=c["field"], foreground=c["text"], padding=(px(16), px(4)), anchor="center")
         st.map("Seg.TRadiobutton", background=[], font=[("selected", (f, 10, "bold"))])
         st.configure("Seg.TFrame", background=c["field"])
         for name in ("TEntry", "TCombobox", "TSpinbox"):
-            st.configure(name, foreground=c["text"], background=c["field"], arrowsize=px(12))
+            st.configure(name, foreground=c["text"], background=c["field"], bordercolor=c["field"], lightcolor=c["field"],
+                         darkcolor=c["field"], arrowsize=px(13))
             st.map(name, fieldbackground=[], foreground=[("disabled", c["muted"])], background=[],
                    selectbackground=[("readonly", c["field"])], selectforeground=[("readonly", c["text"])])
-        st.configure("Hidden.TNotebook", background=c["bg"], borderwidth=0, padding=0)
+        st.configure("Hidden.TNotebook", background=c["bg"], bordercolor=c["bg"], lightcolor=c["bg"], darkcolor=c["bg"],
+                     borderwidth=0, padding=0)
         st.configure("Praktix.Horizontal.TProgressbar", thickness=px(8), background=c["bg"])
         self.root.configure(background=c["bg"])
         for option, color in (("background", "card"), ("foreground", "text"), ("selectBackground", "accent"), ("selectForeground", "on_accent")):
@@ -524,14 +532,13 @@ class App:
     def build_elements(self):
         st, im, px = self.style, self.images, self.px
 
-        def element(name, base, *states, border, padding=None):
-            options = {"border": border, "sticky": "nsew"}
-            if padding is not None:
-                options["padding"] = padding
+        def element(name, base, *states, border, padding=0):
+            # Padding defaults to the border in ttk; containers set their own.
+            options = {"border": border, "sticky": "nsew", "padding": padding}
             st.element_create(name, "image", im[base], *[(state, im[image]) for state, image in states], **options)
 
         element("Card.bg", "card", border=px(15))
-        element("Praktix.field", "field", ("focus", "field_focus"), border=px(9), padding=(px(10), px(5)))
+        element("Praktix.field", "field", ("focus", "field_focus"), border=px(9), padding=(px(10), px(6), px(6), px(6)))
         element("Praktix.button", "button", ("pressed", "button_hover"), ("active", "button_hover"), border=px(10), padding=(px(14), px(7)))
         element("Praktix.accent", "accent", ("disabled", "accent_disabled"), ("pressed", "accent_hover"), ("active", "accent_hover"),
                 border=px(10), padding=(px(18), px(8)))
@@ -541,7 +548,10 @@ class App:
         element("Praktix.trough", "trough", border=px(4))
         element("Praktix.pbar", "pbar", border=px(4))
         st.element_create("Switch.indicator", "image", im["switch_off"], ("selected", im["switch_on"]), sticky="")
-        for name, old in (("TEntry", "Entry.field"), ("TCombobox", "Combobox.field"), ("TSpinbox", "Spinbox.field")):
+        st.layout("TCombobox", [("Praktix.field", {"sticky": "nsew", "children": [
+            ("Combobox.downarrow", {"side": "right", "sticky": "ns"}),
+            ("Combobox.padding", {"expand": "1", "sticky": "nsew", "children": [("Combobox.textarea", {"sticky": "nsew"})]})]})])
+        for name, old in (("TEntry", "Entry.field"), ("TSpinbox", "Spinbox.field")):
             st.layout(name, swap_element(st.layout(name), old, "Praktix.field"))
         st.layout("TButton", swap_element(st.layout("TButton"), "Button.border", "Praktix.button"))
         st.layout("Danger.TButton", st.layout("TButton"))

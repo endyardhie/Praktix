@@ -55,6 +55,16 @@ jobs:
       - name: Build, test, and package Windows
         shell: pwsh
         run: ./windows/build.ps1
+      - name: UI screenshots (temporary)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          python windows/ui_shot.py light Watermark shots/win-light-Watermark.png
+          python windows/ui_shot.py dark Aplikasi shots/win-dark-Aplikasi.png update
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots-windows
+          path: shots
       - uses: actions/upload-artifact@v4
         with:
           name: Praktix-Windows-x64
