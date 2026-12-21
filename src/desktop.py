@@ -15,7 +15,7 @@ import threading
 import urllib.request
 import convert
 
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 RELEASES_URL = "https://api.github.com/repos/endyardhie/Praktix/releases"
 DOWNLOAD_PREFIX = "https://github.com/endyardhie/Praktix/releases/download/"
 
@@ -224,7 +224,8 @@ def self_check():
         data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
         has_nemo = (data / "nemo-python/extensions/nemo_praktix.py").is_file()
         has_cosmic = app_dir.joinpath("cosmic_menu.py").is_file() and (Path.home() / ".local/bin/praktix-menu").is_file()
-        if not has_nemo and not has_cosmic:
+        has_nautilus = (data / "nautilus-python/extensions/nautilus_praktix.py").is_file()
+        if not has_nemo and not has_cosmic and not has_nautilus:
             raise RuntimeError("Integrasi menu klik kanan Praktix belum terpasang")
         if has_nemo:
             import gi
@@ -323,7 +324,7 @@ class App:
         ttk.Label(preview, textvariable=self.preview_status, wraplength=self.px(245), style="Muted.TLabel").pack(anchor="w", pady=self.px(10))
         ttk.Separator(preview).pack(fill="x", pady=self.px(16))
         ttk.Label(preview, text="Cara menggunakan", font=(font_family, 11, "bold")).pack(anchor="w")
-        ttk.Label(preview, text="1. Atur dan simpan konfigurasi.\n\n2. Pilih file di Nemo / COSMIC Files / Explorer.\n\n3. Klik kanan → Praktix → tindakan yang dibutuhkan.", wraplength=self.px(245), style="Muted.TLabel").pack(anchor="w", pady=self.px(10))
+        ttk.Label(preview, text="1. Atur dan simpan konfigurasi.\n\n2. Pilih file di file manager / Explorer.\n\n3. Klik kanan → Praktix → tindakan yang dibutuhkan.", wraplength=self.px(245), style="Muted.TLabel").pack(anchor="w", pady=self.px(10))
         self.pages = {}
         for name in ("Watermark", "Bingkai", "Gambar", "PDF", "Aplikasi"):
             page = ttk.Frame(self.book, padding=self.px(22))

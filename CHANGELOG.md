@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 — 2026-12-21
+
+- Menu **Praktix** untuk Files (Nautilus) di Ubuntu GNOME, memakai paket `python3-nautilus`.
+- Menu **Praktix** untuk file manager Arke di Linux (juga Dolphin), lewat KDE service menu.
+
 ## 0.5.0 — 2026-12-21
 
 - Jendela pengaturan otomatis memeriksa versi terbaru di GitHub saat dibuka, dengan tombol **Update software** untuk mengunduh, memverifikasi, dan memasangnya.

@@ -10,7 +10,8 @@ from gi.repository import Nemo, GObject, Gio
 
 
 class PraktixMenu(GObject.GObject, Nemo.MenuProvider):
-    def get_file_items(self, window, files):
+    def get_file_items(self, *args):
+        files = args[-1]  # Nautilus 4 drops the window argument
         if not files:
             return []
         paths = []

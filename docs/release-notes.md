@@ -1,9 +1,8 @@
-# Praktix 0.5.0 — Preview
+# Praktix 0.5.1 — Preview
 
-**Update langsung dari aplikasi.**
+**Mendukung Ubuntu GNOME dan Arke di Linux.**
 
-- Setiap kali dibuka, pengaturan Praktix memeriksa versi terbaru di GitHub dan menampilkan **Sudah versi terakhir** bila tidak ada yang baru.
-- Bila ada versi baru, tombol **Update software** mengunduh installer, mencocokkan checksum SHA-256, lalu memasangnya.
-- Pengguna v0.4.0 atau lebih lama perlu memasang versi ini secara manual satu kali.
+- **GNOME Files (Nautilus)**: klik kanan file gambar atau PDF → **Praktix**. Jalankan installer di terminal satu kali agar `python3-nautilus` terpasang.
+- Klik kanan file gambar atau PDF di Arke → **More options** → **Praktix** (juga berlaku di Dolphin).
 
 Linux Mint/Nemo, Pop!_OS/COSMIC Files, dan Windows 10/11 x64. Installer Windows belum ditandatangani; ARM64 dan 32-bit belum didukung.

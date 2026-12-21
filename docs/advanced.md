@@ -24,7 +24,7 @@ praktix --format frame high --no-gui -- '/path/foto.webp'
 
 Jika launcher belum masuk PATH, gunakan `~/.local/bin/praktix`. Tanpa argumen, launcher membuka pengaturan. Argumen proses dan request JSON digunakan oleh menu konteks; tidak ada tindakan proses file dari jendela pengaturan.
 
-Linux memakai paket `python-nemo` pada Mint atau `nemo-python` pada Ubuntu/Debian, `python3-gi`, `gir1.2-nemo-3.0`, `python3-pil`, `python3-tk`, `python3-reportlab`, `python3-pypdf`, `libavif-bin`, dan `zenity`.
+Linux memakai paket `python-nemo` pada Mint atau `nemo-python` pada Ubuntu/Debian, `python3-gi`, `gir1.2-nemo-3.0` (Nemo), `python3-nautilus` (GNOME Files), `python3-pil`, `python3-tk`, `python3-reportlab`, `python3-pypdf`, `libavif-bin`, dan `zenity`.
 
 ```bash
 bash install-praktix.sh --help

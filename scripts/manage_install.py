@@ -53,6 +53,27 @@ def desktop_entry(launcher, icon):
         'Exec=' + desktop_command(launcher, '--uninstall'), ''])
 
 
+def service_menu(source, script, icon, kind):
+    """KDE service menu (read by Arke and Dolphin), built from the action list in cosmic_menu.py."""
+    name = 'PDF_ACTIONS' if kind == 'pdf' else 'IMAGE_ACTIONS'
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == name:
+            actions = ast.literal_eval(node.value)
+    ids = [action_id.replace(':', '-') for action_id, _label, _description in actions]
+    mime = 'application/pdf;' if kind == 'pdf' else 'image/jpeg;image/png;image/webp;image/avif;'
+    lines = ['[Desktop Entry]', 'Type=Service', 'X-KDE-ServiceTypes=KonqPopupMenu/Plugin',
+             'MimeType=' + mime, 'X-KDE-Submenu=Praktix', 'Actions=' + ';'.join(ids) + ';']
+    for key, (action_id, label, _description) in zip(ids, actions):
+        lines += ['', '[Desktop Action ' + key + ']', 'Name=' + label, 'Icon=' + str(icon).replace('\\', '\\\\'),
+                  'Exec=' + desktop_command('/usr/bin/python3', str(script), '--action', action_id) + ' %F']
+    return '\n'.join(lines) + '\n'
+
+
+def nautilus_extension(source):
+    """GNOME Files variant of the Nemo menu. nautilus-python has already loaded the right API version."""
+    return source.replace('gi.require_version("Nemo", "3.0")\n', '').replace('Nemo', 'Nautilus')
+
+
 def ron_string(value):
     return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
@@ -190,11 +211,14 @@ def resolve_file_managers(requested='auto'):
             found.append('nemo')
         if shutil.which('cosmic-files'):
             found.append('cosmic')
+        if shutil.which('nautilus'):
+            found.append('nautilus')
         return tuple(found) if found else ('nemo',)
     if requested == 'both':
         return ('nemo', 'cosmic')
-    if requested in ('nemo', 'cosmic'):
-        return (requested,)
+    chosen = tuple(requested.split(','))
+    if all(name in ('nemo', 'cosmic', 'nautilus') for name in chosen):
+        return chosen
     raise ValueError('Pengelola file tidak dikenal: ' + str(requested))
 
 
@@ -208,12 +232,16 @@ def installed_paths(file_managers=None):
         'praktix': Path.home() / '.local/bin/praktix',
         'logo.png': app / 'logo.png',
         'uninstall.py': app / 'uninstall.py',
+        'cosmic_menu.py': app / 'cosmic_menu.py',
+        'praktix-image.desktop': data / 'kio/servicemenus/praktix-image.desktop',
+        'praktix-pdf.desktop': data / 'kio/servicemenus/praktix-pdf.desktop',
         'praktix.desktop': data / 'applications/io.github.endyardhie.Praktix.desktop',
     }
     if 'nemo' in selected:
         paths['nemo_praktix.py'] = data / 'nemo-python/extensions/nemo_praktix.py'
+    if 'nautilus' in selected:
+        paths['nautilus_praktix.py'] = data / 'nautilus-python/extensions/nautilus_praktix.py'
     if 'cosmic' in selected:
-        paths['cosmic_menu.py'] = app / 'cosmic_menu.py'
         paths['praktix-menu'] = Path.home() / '.local/bin/praktix-menu'
     return paths
 
@@ -222,7 +250,7 @@ def manage(assets, action, file_managers=None):
     if action not in ('install', 'uninstall'):
         raise ValueError('Aksi tidak dikenal: ' + action)
     if action == 'uninstall':
-        selected = ('nemo', 'cosmic')
+        selected = ('nemo', 'cosmic', 'nautilus')
     elif file_managers is None:
         selected = resolve_file_managers('auto')
     elif isinstance(file_managers, str):
@@ -236,18 +264,19 @@ def manage(assets, action, file_managers=None):
     cosmic_updated = None
     cosmic_existed = False
     if action == 'install':
-        syntax_files = ['convert.py', 'desktop.py', 'uninstall.py']
+        syntax_files = ['convert.py', 'desktop.py', 'uninstall.py', 'cosmic_menu.py']
         if 'nemo' in selected:
             syntax_files.append('nemo_praktix.py')
-        if 'cosmic' in selected:
-            syntax_files.append('cosmic_menu.py')
         for name in syntax_files:
             ast.parse(assets[name])
         defaults = json.loads(assets['config.json'])
         assets = dict(assets)
+        assets['nautilus_praktix.py'] = nautilus_extension(assets['nemo_praktix.py'])
         assets['logo.png'] = base64.b64decode(assets['logo.png'], validate=True)
         assets['praktix'] = '#!/usr/bin/env bash\nexec /usr/bin/python3 ' + shlex.quote(str(paths['desktop.py'])) + ' "$@"\n'
         assets['praktix.desktop'] = desktop_entry(paths['praktix'], paths['logo.png'])
+        for kind in ('image', 'pdf'):
+            assets['praktix-%s.desktop' % kind] = service_menu(assets['cosmic_menu.py'], paths['cosmic_menu.py'], paths['logo.png'], kind)
         if 'cosmic' in selected:
             assets['praktix-menu'] = '#!/usr/bin/env bash\nexec /usr/bin/python3 ' + shlex.quote(str(paths['cosmic_menu.py'])) + ' "$@"\n'
     if cosmic_actions_path is not None:
@@ -285,7 +314,7 @@ def manage(assets, action, file_managers=None):
     try:
         for key, path in paths.items():
             if action == 'install':
-                atomic_write(path, assets[key], 0o755 if key in ('praktix', 'praktix-menu') else 0o644)
+                atomic_write(path, assets[key], 0o755 if key in ('praktix', 'praktix-menu') or key.startswith('praktix-') else 0o644)
             else:
                 path.unlink(missing_ok=True)
             changed.append((key, path))
@@ -334,10 +363,13 @@ def manage(assets, action, file_managers=None):
         print('Aplikasi: cari Praktix di daftar aplikasi.')
         if 'nemo' in selected:
             print('Menu Nemo: Praktix > Konversi Gambar / Kompres PDF')
+        if 'nautilus' in selected:
+            print('Menu Files (GNOME): klik kanan file > Praktix')
         if 'cosmic' in selected:
             print('Menu COSMIC Files: klik kanan file > Praktix')
             print('Aksi COSMIC Files:', cosmic_actions_path)
         print('Pengaturan:', config)
+        print('Menu Arke / Dolphin: klik kanan file > More options > Praktix')
         print('CLI:', paths['praktix'])
         print('Uninstall: Praktix > Aplikasi > Hapus Praktix')
     else:

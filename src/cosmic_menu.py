@@ -160,8 +160,14 @@ def launch_convert(output_format, mode, paths):
 def main(argv=None):
     raw_paths = sys.argv[1:] if argv is None else list(argv)
     try:
+        # Service menus (Arke, Dolphin) pick the action themselves, so no zenity chooser.
+        preset = None
+        if raw_paths[:1] == ["--action"]:
+            preset, raw_paths = tuple(raw_paths[1].split(":", 1)), raw_paths[2:]
         kind, paths = classify_files(raw_paths)
-        selection = choose_action(kind, len(paths))
+        if preset and ":".join(preset) not in {item[0] for item in (PDF_ACTIONS if kind == "pdf" else IMAGE_ACTIONS)}:
+            raise ValueError("Tindakan tidak cocok untuk file yang dipilih.")
+        selection = preset or choose_action(kind, len(paths))
         if selection is None:
             return 0
         output_format, mode = selection

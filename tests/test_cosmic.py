@@ -270,5 +270,45 @@ output "eDP-1" enabled=#true {
         self.assertIsNone(self.desktop.parse_xft_dpi('Xcursor.size: 24\n'))
 
 
+class ServiceMenuTests(unittest.TestCase):
+    def test_arke_menu_lists_every_action_and_preset_skips_chooser(self):
+        import importlib.util
+        from unittest.mock import patch
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+        import cosmic_menu
+        spec = importlib.util.spec_from_file_location('mi', Path(__file__).resolve().parents[1] / 'scripts/manage_install.py')
+        manager = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(manager)
+        source = Path(cosmic_menu.__file__).read_text(encoding='utf-8')
+        menu = manager.service_menu(source, '/a b/cosmic_menu.py', '/logo.png', 'image')
+        self.assertEqual(menu.count('\nExec='), len(cosmic_menu.IMAGE_ACTIONS))
+        self.assertIn('"/a b/cosmic_menu.py" "--action" "avif:high" %F', menu)
+        with patch.object(cosmic_menu, 'choose_action') as chooser, patch.object(cosmic_menu, 'launch_convert') as launch:
+            self.assertEqual(cosmic_menu.main(['--action', 'jpg:small', '/x/a.png']), 0)
+            chooser.assert_not_called()
+            launch.assert_called_once_with('jpg', 'small', [str(Path('/x/a.png'))])
+
+
+class NautilusTests(unittest.TestCase):
+    def test_generated_extension_builds_menu_with_gnome_signature(self):
+        import types
+        from unittest.mock import MagicMock
+        root = Path(__file__).resolve().parents[1]
+        spec = importlib.util.spec_from_file_location('mi2', root / 'scripts/manage_install.py')
+        manager = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(manager)
+        source = manager.nautilus_extension((root / 'src/nemo_praktix.py').read_text(encoding='utf-8'))
+        self.assertNotIn('Nemo', source)
+        repository = MagicMock()
+        repository.GObject.GObject = type('GObject', (), {})
+        repository.Nautilus.MenuProvider = type('MenuProvider', (), {})
+        repository.Gio.File.new_for_uri.return_value.get_path.return_value = '/x/a.png'
+        fake = types.ModuleType('gi'); fake.repository = repository
+        namespace = {}
+        with patch.dict(sys.modules, {'gi': fake, 'gi.repository': repository}):
+            exec(compile(source, 'nautilus_praktix.py', 'exec'), namespace)
+        item = MagicMock(); item.is_directory.return_value = False
+        self.assertEqual(len(namespace['PraktixMenu']().get_file_items([item])), 1)
+
 if __name__ == '__main__':
     unittest.main()
