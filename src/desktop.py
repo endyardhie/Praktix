@@ -387,9 +387,9 @@ class App:
                 logo_png = io.BytesIO()
                 resized_logo.save(logo_png, format="PNG")
             self.logo = tk.PhotoImage(data=base64.b64encode(logo_png.getvalue()))
-            ttk.Label(header, image=self.logo, style="Bg.TLabel").pack(side="left", padx=(0, px(14)))
+            ttk.Label(header, image=self.logo, style="Bg.TLabel").pack(side="left", anchor="n", padx=(0, px(14)))
         title = ttk.Frame(header, style="Bg.TFrame")
-        title.pack(side="left")
+        title.pack(side="left", anchor="n")
         ttk.Label(title, text="Praktix", style="Title.TLabel").pack(anchor="w")
         ttk.Label(title, text="Atur di sini. Proses file melalui klik kanan.", style="BgMuted.TLabel").pack(anchor="w")
         updates = ttk.Frame(header, style="Bg.TFrame")
@@ -401,6 +401,11 @@ class App:
         self.update_button = ttk.Button(updates, text="Update software", style="Accent.TButton", command=self.update_software)
         self.update_asset = None
 
+        footer = ttk.Frame(root, style="Bg.TFrame", padding=(px(24), px(12), px(24), px(18)))
+        footer.pack(side="bottom", fill="x")
+        self.status = tk.StringVar(value=warning or "Simpan pengaturan untuk dipakai oleh menu klik kanan.")
+        ttk.Label(footer, textvariable=self.status, wraplength=px(560), style="BgMuted.TLabel").pack(side="left", fill="x", expand=True)
+        ttk.Button(footer, text="Simpan pengaturan", style="Accent.TButton", command=self.save).pack(side="right")
         body = ttk.Frame(root, style="Bg.TFrame", padding=(px(24), px(4), px(24), 0))
         body.pack(fill="both", expand=True)
         sidebar = ttk.Frame(body, style="Bg.TFrame", width=px(180))
@@ -425,28 +430,63 @@ class App:
         ttk.Label(preview, textvariable=self.preview_status, wraplength=px(240), style="Muted.TLabel").pack(anchor="w", pady=px(10))
         self.book = ttk.Notebook(body, style="Hidden.TNotebook")
         self.book.pack(side="left", fill="both", expand=True, padx=(px(16), 0))
-        self.pages = {}
+        self.pages, self.content, self.canvases = {}, {}, []
         for name in names:
-            page = ttk.Frame(self.book, style="Bg.TFrame", padding=(px(2), 0, px(2), px(4)))
-            self.book.add(page, text=name)
-            self.pages[name] = page
+            self.pages[name] = self.scrollable_page(name)
         self.watermark()
         self.frame()
         self.image_settings()
         self.pdf_settings()
         self.application()
         self.book.select(self.pages[tab])
-        footer = ttk.Frame(root, style="Bg.TFrame", padding=(px(24), px(12), px(24), px(18)))
-        footer.pack(fill="x")
-        self.status = tk.StringVar(value=warning or "Simpan pengaturan untuk dipakai oleh menu klik kanan.")
-        ttk.Label(footer, textvariable=self.status, wraplength=px(560), style="BgMuted.TLabel").pack(side="left", fill="x", expand=True)
-        ttk.Button(footer, text="Simpan pengaturan", style="Accent.TButton", command=self.save).pack(side="right")
+        self.fluid_labels(body)
         self.book.bind("<<NotebookTabChanged>>", self.tab_changed)
         for variable in [*self.vars.values(), self.position]:
             variable.trace_add("write", self.schedule_preview)
         self.refresh_preview()
         root.bind("<Destroy>", self.cleanup_preview, add="+")
         root.protocol("WM_DELETE_WINDOW", self.close)
+
+    def scrollable_page(self, name):
+        """A notebook tab whose content scrolls when the window is shorter than the page."""
+        tk, ttk, px = self.tk, self.ttk, self.px
+        outer = ttk.Frame(self.book, style="Bg.TFrame")
+        canvas = tk.Canvas(outer, highlightthickness=0, borderwidth=0, background=self.colors["bg"])
+        bar = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview, style="Praktix.Vertical.TScrollbar")
+        page = ttk.Frame(canvas, style="Bg.TFrame", padding=(px(2), 0, px(10), px(4)))
+        window = canvas.create_window(0, 0, window=page, anchor="nw")
+        canvas.configure(yscrollcommand=bar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+
+        def fit(_event=None):
+            canvas.itemconfigure(window, width=canvas.winfo_width())
+            canvas.configure(scrollregion=(0, 0, canvas.winfo_width(), page.winfo_reqheight()))
+            if page.winfo_reqheight() > canvas.winfo_height() > 1:
+                bar.pack(side="right", fill="y")
+            else:
+                bar.pack_forget()
+                canvas.yview_moveto(0)
+
+        def wheel(event):
+            if bar.winfo_ismapped():
+                canvas.yview_scroll(-1 if event.num == 4 or event.delta > 0 else 1, "units")
+        events = ("<MouseWheel>", "<Button-4>", "<Button-5>")
+        canvas.bind("<Configure>", fit)
+        page.bind("<Configure>", fit)
+        canvas.bind("<Enter>", lambda _e: [canvas.bind_all(e, wheel) for e in events])
+        canvas.bind("<Leave>", lambda _e: [canvas.unbind_all(e) for e in events])
+        self.book.add(outer, text=name)
+        self.content[name] = page
+        self.canvases.append(canvas)
+        return outer
+
+    def fluid_labels(self, parent):
+        """Wrapping labels follow their container's width instead of a fixed pixel width."""
+        for child in parent.winfo_children():
+            self.fluid_labels(child)
+            if child.winfo_class() == "TLabel" and int(str(child.cget("wraplength")) or 0) > 0 and child.winfo_manager() == "pack":
+                child.pack_configure(fill="x")
+                child.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(1, e.width)), add="+")
 
     def tab_changed(self, event=None):
         self.page_choice.set(self.book.tab(self.book.select(), "text"))
@@ -516,6 +556,11 @@ class App:
                      borderwidth=0, padding=0)
         st.configure("Praktix.Horizontal.TProgressbar", thickness=px(8), background=c["bg"])
         self.root.configure(background=c["bg"])
+        for canvas in getattr(self, "canvases", []):
+            canvas.configure(background=c["bg"])
+        st.configure("Praktix.Vertical.TScrollbar", troughcolor=c["bg"], background=c["switch_off"], bordercolor=c["bg"],
+                     lightcolor=c["switch_off"], darkcolor=c["switch_off"], arrowsize=px(8), width=px(8))
+        st.map("Praktix.Vertical.TScrollbar", background=[("active", c["muted"])])
         for option, color in (("background", "card"), ("foreground", "text"), ("selectBackground", "accent"), ("selectForeground", "on_accent")):
             self.root.option_add("*TCombobox*Listbox." + option, c[color])
         self.root.option_add("*TCombobox*Listbox.font", (f, 10))
@@ -566,6 +611,8 @@ class App:
             ("Radiobutton.focus", {"sticky": "nsew", "children": [("Radiobutton.label", {"sticky": "nsew"})]})]})]
         st.layout("Nav.TRadiobutton", [("Nav.bg", {"sticky": "nsew", "children": label})])
         st.layout("Seg.TRadiobutton", [("Seg.item", {"sticky": "nsew", "children": label})])
+        st.layout("Praktix.Vertical.TScrollbar", [("Vertical.Scrollbar.trough", {"sticky": "ns", "children": [
+            ("Vertical.Scrollbar.thumb", {"expand": "1", "sticky": "nswe"})]})])
         st.layout("Hidden.TNotebook.Tab", [])
         st.layout("Hidden.TNotebook", [("Notebook.client", {"sticky": "nsew"})])
         st.layout("Praktix.Horizontal.TProgressbar", [("Praktix.trough", {"sticky": "nsew", "children": [
@@ -685,11 +732,11 @@ class App:
             widget = self.ttk.Entry(row, textvariable=variable)
         widget.pack(side="left", fill="x", expand=True)
         if browse:
-            self.ttk.Button(row, text="Pilih…", command=lambda: self.browse(key, browse)).pack(side="left", padx=(self.px(8), 0))
+            self.ttk.Button(row, text="Pilih…", command=lambda: self.browse(key, browse)).pack(side="right", padx=(self.px(8), 0), before=widget)
         return widget
 
     def watermark(self):
-        page = self.pages["Watermark"]
+        page = self.content["Watermark"]
         card = self.label(page, "Identitas pada setiap gambar", "Atur teks atau logo untuk menu klik kanan Tambahkan Watermark. Aktifkan opsi di bawah jika watermark juga ingin dipakai saat konversi format.")
         self.ttk.Checkbutton(card, text="Terapkan juga saat konversi format gambar", variable=self.variable("watermark_enabled")).pack(fill="x", pady=(0, self.px(8)))
         self.row(card, "Jenis (text / logo)", "watermark_type", choices=["text", "logo"])
@@ -708,7 +755,7 @@ class App:
         self.ttk.Label(card, text="Watermark sengaja mengubah piksel. High Quality lossless menjaga piksel hasil edit, bukan piksel gambar asli.", wraplength=self.px(480), style="Muted.TLabel").pack(anchor="w", pady=(self.px(10), self.px(4)))
 
     def frame(self):
-        page = self.pages["Bingkai"]
+        page = self.content["Bingkai"]
         card = self.label(page, "Bingkai sederhana, hasil lebih rapi", "Atur bingkai untuk menu klik kanan Tambahkan Bingkai. Bingkai berada di luar foto, tanpa memotong gambar; dimensi hasil akan bertambah.")
         self.ttk.Checkbutton(card, text="Terapkan juga saat konversi format gambar", variable=self.variable("frame_enabled")).pack(fill="x", pady=(0, self.px(8)))
         self.row(card, "Ketebalan (% sisi pendek)", "frame_width", limits=(1, 20))
@@ -716,7 +763,7 @@ class App:
         self.ttk.Label(card, text="Watermark ditempatkan pada foto lebih dahulu, kemudian bingkai ditambahkan. Tidak berlaku untuk kompresi PDF.", style="Muted.TLabel", wraplength=self.px(480)).pack(anchor="w", pady=(self.px(10), self.px(4)))
 
     def image_settings(self):
-        page = self.pages["Gambar"]
+        page = self.content["Gambar"]
         card = self.label(page, "Preset gambar", "Atur kualitas menu konversi. High Quality mempertahankan resolusi asli; Standard dan Small Size mengikuti batas di bawah.")
         self.row(card, "Standard: sisi maks. (px)", "standard_edge", limits=(1, 16384))
         self.row(card, "Small Size: sisi maks. (px)", "small_edge", limits=(1, 16384))
@@ -743,7 +790,7 @@ class App:
                                      to=100 if name == "WebP" else 95, width=7).grid(row=row, column=col, sticky="w", padx=(0, self.px(16)), pady=self.px(5))
 
     def pdf_settings(self):
-        page = self.pages["PDF"]
+        page = self.content["PDF"]
         card = self.label(page, "Preset PDF", "Semua pekerjaan PDF dijalankan dari klik kanan. High Quality mengoptimalkan dokumen tanpa menurunkan resolusi gambar di dalamnya.")
         self.row(card, "Standard: resolusi gambar", "compress_standard_dpi", limits=(36, 600))
         self.row(card, "Small: resolusi gambar", "compress_small_dpi", limits=(36, 600))
@@ -753,7 +800,7 @@ class App:
         self.ttk.Label(card, text="Kompresi PDF mempertahankan teks sebagai teks. Resolusi adalah batas pengolahan gambar berdasarkan ukuran halaman. Watermark dan bingkai hanya untuk gambar, bukan kompres PDF.", style="Muted.TLabel", wraplength=self.px(480)).pack(anchor="w", pady=(self.px(10), self.px(4)))
 
     def application(self):
-        page, ttk, px = self.pages["Aplikasi"], self.ttk, self.px
+        page, ttk, px = self.content["Aplikasi"], self.ttk, self.px
         card = self.label(page, "Praktix di komputer Anda", "Konversi gambar dan kompres PDF · Dikembangkan oleh Endy Ardhie · Lisensi MIT")
         ttk.Label(card, text="Tampilan", style="CardHeading.TLabel").pack(anchor="w")
         segment = ttk.Frame(card, style="Seg.TFrame", padding=px(3))
