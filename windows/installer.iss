@@ -62,9 +62,6 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.avif\shellex\Conte
 
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey
 
-[Run]
-Filename: "{app}\Praktix.exe"; Flags: nowait; Check: IsUpdate
-
 ; Elevated processes (UAC off, Arke or Explorer run as administrator) ignore per-user COM
 ; registrations, so an installer that already has admin rights also registers machine-wide.
 Root: HKLM; Subkey: "Software\Classes\CLSID\{#AppId}"; ValueType: string; ValueData: "Praktix"; Flags: uninsdeletekey; Check: IsAdmin
@@ -76,6 +73,10 @@ Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.png\shellex\Contex
 Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.webp\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
 Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.avif\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
 Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
+
+[Run]
+Filename: "{app}\Praktix.exe"; Flags: nowait; Check: IsUpdate
+
 
 [Code]
 function IsUpdate: Boolean;
