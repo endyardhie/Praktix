@@ -154,6 +154,21 @@ class SettingsTests(unittest.TestCase):
         with patch.object(desktop, 'fetch', return_value=b'tampered'), self.assertRaisesRegex(RuntimeError, 'Checksum'):
             desktop.download_update(asset)
 
+    def test_download_reports_progress_and_theme_choice_persists(self):
+        from unittest.mock import MagicMock
+        response = MagicMock()
+        response.headers = {'Content-Length': '150000'}
+        response.read.side_effect = [b'a' * 65536, b'b' * 65536, b'c' * 18928, b'']
+        response.__enter__.return_value = response
+        seen = []
+        with patch.object(desktop.urllib.request, 'urlopen', return_value=response):
+            data = desktop.fetch('https://example.invalid', lambda done, total: seen.append((done, total)))
+        self.assertEqual(len(data), 150000)
+        self.assertEqual(seen, [(65536, 150000), (131072, 150000), (150000, 150000)])
+        self.assertEqual(desktop.theme_preference(), 'auto')
+        desktop.save_theme_preference('dark')
+        self.assertEqual(desktop.theme_preference(), 'dark')
+
     def test_plain_shortcut_only_opens_settings_and_never_runs_engine(self):
         from unittest.mock import MagicMock
         for args in ([], ['--settings'], ['--uninstall']):

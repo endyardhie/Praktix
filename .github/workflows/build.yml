@@ -27,6 +27,18 @@ jobs:
           bash -n install-praktix.sh uninstall.sh scripts/install.template.sh
           python scripts/build_installer.py --check
           xvfb-run -a python -m unittest discover -s tests -v
+      - name: UI screenshots (temporary)
+        run: |
+          mkdir -p shots
+          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py light Watermark shots/linux-light-Watermark.png 
+          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py dark Watermark shots/linux-dark-Watermark.png 
+          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py light Aplikasi shots/linux-light-Aplikasi.png update
+          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py dark Aplikasi shots/linux-dark-Aplikasi.png update
+          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py dark Gambar shots/linux-dark-Gambar.png 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots-linux
+          path: shots
       - uses: actions/upload-artifact@v4
         with:
           name: Praktix-Linux
