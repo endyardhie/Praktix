@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-12-21
+
+- Jendela pengaturan otomatis memeriksa versi terbaru di GitHub saat dibuka, dengan tombol **Update software** untuk mengunduh, memverifikasi, dan memasangnya.
+
 ## 0.4.0 — 2026-12-20
 
 - Tambahkan dukungan Pop!_OS / COSMIC Files melalui `~/.config/cosmic/com.system76.CosmicFiles/v1/context_actions` dan dialog pilihan aksi `zenity`.

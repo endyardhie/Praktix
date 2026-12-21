@@ -25,7 +25,7 @@
 
 Mengubah foto produk menjadi WebP, menyiapkan gambar AVIF untuk website, atau mengecilkan PDF sebelum dikirim—semuanya dimulai langsung dari folder file Anda. Pilih file, **klik kanan → Praktix**, lalu tentukan tindakan dan kualitasnya.
 
-**🔒 Diproses 100% di komputer Anda.** Tidak ada unggahan ke internet. Hasil disimpan sebagai file baru, sehingga file asli tetap aman.
+**🔒 Diproses 100% di komputer Anda.** File Anda tidak pernah diunggah; internet hanya dipakai jendela pengaturan untuk memeriksa dan mengunduh update. Hasil disimpan sebagai file baru, sehingga file asli tetap aman.
 
 ## 🧩 Dua proyek, satu Praktix
 
@@ -78,7 +78,7 @@ Untuk menghapus aplikasi, buka **Praktix → Aplikasi → Hapus Praktix** (atau 
 <details>
 <summary><strong>🪐 Pop!_OS / COSMIC Files</strong></summary>
 
-Unduh [installer Linux v0.4.0](https://github.com/endyardhie/Praktix/releases/download/v0.4.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
+Unduh [installer Linux v0.5.0](https://github.com/endyardhie/Praktix/releases/download/v0.5.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -93,7 +93,7 @@ Tutup lalu buka kembali **COSMIC Files** bila menu belum muncul. Jika ingin mema
 <details>
 <summary><strong>🍃 Linux Mint Cinnamon / Nemo</strong></summary>
 
-Unduh [installer Linux v0.4.0](https://github.com/endyardhie/Praktix/releases/download/v0.4.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
+Unduh [installer Linux v0.5.0](https://github.com/endyardhie/Praktix/releases/download/v0.5.0/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -112,7 +112,7 @@ Buka kembali Nemo untuk melihat menu **Praktix**. Pengaturan dapat dibuka dari d
 <details>
 <summary><strong>🪟 Windows 10/11 x64</strong></summary>
 
-Unduh [installer Windows v0.4.0](https://github.com/endyardhie/Praktix/releases/download/v0.4.0/Praktix-0.4.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Proses file dari klik kanan File Explorer dan buka pengaturan dari menu Start.
+Unduh [installer Windows v0.5.0](https://github.com/endyardhie/Praktix/releases/download/v0.5.0/Praktix-0.5.0-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Proses file dari klik kanan File Explorer dan buka pengaturan dari menu Start.
 
 Pada Windows 11, buka **Show more options / Tampilkan opsi lainnya** bila menu Praktix belum terlihat.
 

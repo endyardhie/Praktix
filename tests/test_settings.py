@@ -141,6 +141,19 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'hanya untuk gambar'):
             c.convert(self.root / 'document.pdf', 'high', c.DEFAULTS, False, c.Progress('high', 1, True), io.StringIO(), 'frame')
 
+    def test_update_picks_newest_newer_release_and_rejects_bad_download(self):
+        def release(tag, name, **extra):
+            return dict(extra, tag_name=tag, assets=[{'name': name}])
+        releases = [release('v0.9.0', 'install-praktix.sh', draft=True), release('v0.10.0', 'install-praktix.sh'),
+                    release('v0.6.0', 'install-praktix.sh'), release('v0.11.0', 'other.txt')]
+        self.assertEqual(desktop.find_update(releases, '0.5.0')['version'], '0.10.0')
+        self.assertIsNone(desktop.find_update(releases, '0.10.0'))
+        self.assertIsNone(desktop.find_update(releases, '0.5.0', windows=True))
+        asset = {'name': 'install-praktix.sh', 'browser_download_url': desktop.DOWNLOAD_PREFIX + 'v1/install-praktix.sh',
+                 'digest': 'sha256:' + '0' * 64}
+        with patch.object(desktop, 'fetch', return_value=b'tampered'), self.assertRaisesRegex(RuntimeError, 'Checksum'):
+            desktop.download_update(asset)
+
     def test_plain_shortcut_only_opens_settings_and_never_runs_engine(self):
         from unittest.mock import MagicMock
         for args in ([], ['--settings'], ['--uninstall']):

@@ -1,8 +1,8 @@
 #ifndef AppVersion
-#define AppVersion "0.4.0"
+#define AppVersion "0.5.0"
 #endif
 #ifndef AppFileVersion
-#define AppFileVersion "0.4.0.0"
+#define AppFileVersion "0.5.0.0"
 #endif
 #define AppId "{{A76BBA8F-5815-4D22-B548-9F562B0C8D71}"
 
@@ -62,7 +62,15 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.avif\shellex\Conte
 
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey
 
+[Run]
+Filename: "{app}\Praktix.exe"; Flags: nowait; Check: IsUpdate
+
 [Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:update|0}') = '1';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ConfigDir, ConfigPath: String;

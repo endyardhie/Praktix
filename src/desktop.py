@@ -1,6 +1,7 @@
 """Praktix settings only; file processing is launched by the context menus."""
 import importlib
 import base64
+import hashlib
 import io
 import json
 import os
@@ -9,9 +10,64 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
+import urllib.request
 import convert
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
+RELEASES_URL = "https://api.github.com/repos/endyardhie/Praktix/releases"
+DOWNLOAD_PREFIX = "https://github.com/endyardhie/Praktix/releases/download/"
+
+
+def version_tuple(text):
+    match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", text)
+    return tuple(map(int, match.groups())) if match else None
+
+
+def find_update(releases, current=VERSION, windows=False):
+    """Newest published release above `current` that ships this platform's installer, else None."""
+    best, newest = None, version_tuple(current)
+    for release in releases:
+        version = version_tuple(release.get("tag_name", ""))
+        if release.get("draft") or not version or version <= newest:
+            continue
+        wanted = "Praktix-%d.%d.%d-Windows-x64-Setup.exe" % version if windows else "install-praktix.sh"
+        for asset in release.get("assets", []):
+            if asset.get("name") == wanted:
+                best, newest = dict(asset, version="%d.%d.%d" % version), version
+    return best
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "Praktix", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+
+def download_update(asset):
+    """Download the installer and refuse it unless GitHub's SHA-256 digest matches."""
+    url, digest = asset.get("browser_download_url", ""), asset.get("digest") or ""
+    if not url.startswith(DOWNLOAD_PREFIX) or not digest.startswith("sha256:"):
+        raise RuntimeError("File update tidak dapat diverifikasi")
+    data = fetch(url)
+    if "sha256:" + hashlib.sha256(data).hexdigest() != digest:
+        raise RuntimeError("Checksum file update tidak sesuai")
+    path = Path(tempfile.mkdtemp(prefix="praktix-update-")) / asset["name"]
+    path.write_bytes(data)
+    return path
+
+
+def install_update(asset):
+    path = download_update(asset)
+    if convert.windows():
+        # Setup closes Praktix, replaces it, then reopens it because of /update=1.
+        subprocess.Popen([str(path), "/SILENT", "/CLOSEAPPLICATIONS", "/update=1"])
+        return
+    # shortcut: --no-deps because a GUI has no terminal for sudo; a release needing new packages fails with the message below.
+    result = subprocess.run(["bash", str(path), "--no-deps"], capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise RuntimeError("Installer gagal. Jalankan di terminal: bash " + str(path) + "\n\n" + (result.stderr or result.stdout)[-600:])
 
 
 def parse_cosmic_output_info(kdl_text):
@@ -245,7 +301,13 @@ class App:
         title.pack(side="left")
         ttk.Label(title, text="Praktix", style="Title.TLabel").pack(anchor="w")
         ttk.Label(title, text="Atur di sini. Proses file melalui klik kanan.", style="Muted.TLabel").pack(anchor="w")
-        ttk.Label(header, text="v" + VERSION + " · Offline", style="Muted.TLabel").pack(side="right")
+        updates = ttk.Frame(header)
+        updates.pack(side="right")
+        ttk.Label(updates, text="v" + VERSION, style="Muted.TLabel").pack(anchor="e")
+        self.update_status = tk.StringVar()
+        ttk.Label(updates, textvariable=self.update_status, style="Muted.TLabel").pack(anchor="e")
+        self.update_button = ttk.Button(updates, text="Update software", style="Accent.TButton", command=self.update_software)
+        self.update_asset = None
         body = ttk.Frame(root, padding=(self.px(24), 0, self.px(24), 0))
         body.pack(fill="both", expand=True)
         self.book = ttk.Notebook(body)
@@ -284,6 +346,56 @@ class App:
         self.refresh_preview()
         root.bind("<Destroy>", self.cleanup_preview, add="+")
         root.protocol("WM_DELETE_WINDOW", self.close)
+
+    def background(self, work, done):
+        """Run `work` off the UI thread; Tk is only touched from the polling callback."""
+        result = []
+        def run():
+            try:
+                result.append((work(), None))
+            except Exception as exc:
+                result.append((None, exc))
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        def poll():
+            if thread.is_alive():
+                self.root.after(200, poll)
+            else:
+                done(*result[0])
+        poll()
+
+    def check_update(self):
+        self.update_status.set("Memeriksa update…")
+        self.background(lambda: find_update(json.loads(fetch(RELEASES_URL)), windows=convert.windows()), self.show_update)
+
+    def show_update(self, asset, error):
+        self.update_asset = asset
+        if error:
+            self.update_status.set("Tidak bisa memeriksa update")
+        elif asset:
+            self.update_status.set("Versi " + asset["version"] + " tersedia")
+            self.update_button.pack(anchor="e", pady=(self.px(4), 0))
+        else:
+            self.update_status.set("Sudah versi terakhir")
+
+    def update_software(self):
+        from tkinter import messagebox
+        if self.values() != self.cfg and not messagebox.askyesno("Update Praktix", "Pengaturan yang belum disimpan akan hilang. Lanjutkan update?", parent=self.root):
+            return
+        self.update_button.state(["disabled"])
+        self.update_status.set("Mengunduh dan memasang…")
+        self.background(lambda: install_update(self.update_asset), self.finish_update)
+
+    def finish_update(self, _result, error):
+        from tkinter import messagebox
+        if error:
+            self.update_button.state(["!disabled"])
+            self.update_status.set("Update gagal")
+            messagebox.showerror("Update Praktix", str(error), parent=self.root)
+        elif convert.windows():
+            self.root.destroy()
+        else:
+            os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve())])
 
     def px(self, value):
         return max(1, round(value * self.scale)) if value > 0 else 0
@@ -516,7 +628,8 @@ def main():
     if not sys.argv[1:] or sys.argv[1:] in (["--settings"], ["--uninstall"]):
         import tkinter as tk
         root = tk.Tk(className="Praktix")
-        App(root, "Aplikasi" if sys.argv[1:] == ["--uninstall"] else "Watermark")
+        app = App(root, "Aplikasi" if sys.argv[1:] == ["--uninstall"] else "Watermark")
+        app.check_update()
         root.mainloop()
         return 0
     return convert.main()
