@@ -1,7 +1,10 @@
-# Praktix 0.5.2 — Preview
+# Praktix 0.6.0 — Preview
 
-**Perbaikan menu klik kanan Windows.**
+**Tampilan baru dan mode gelap.**
 
-- Menu **Praktix** kini muncul di File Explorer dan Arke yang berjalan sebagai administrator (misalnya UAC dimatikan). Pengujian otomatis kini membaca menu klik kanan Explorer yang sebenarnya.
+- Pengaturan bergaya iOS: navigasi samping, kartu membulat, sakelar, dan tombol membulat.
+- Mode **Gelap**, **Terang**, atau **Otomatis** mengikuti sistem, di Aplikasi → Tampilan.
+- Tombol **Update software** kini menampilkan progress bar, persentase, dan ukuran unduhan, lalu status pemasangan.
+- Halaman bisa digulir dan tombol **Simpan pengaturan** selalu terlihat di layar kecil.
 
 Linux Mint/Nemo, Pop!_OS/COSMIC Files, dan Windows 10/11 x64. Installer Windows belum ditandatangani; ARM64 dan 32-bit belum didukung.

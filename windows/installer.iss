@@ -1,8 +1,8 @@
 #ifndef AppVersion
-#define AppVersion "0.5.2"
+#define AppVersion "0.6.0"
 #endif
 #ifndef AppFileVersion
-#define AppFileVersion "0.5.2.0"
+#define AppFileVersion "0.6.0.0"
 #endif
 #define AppId "{{A76BBA8F-5815-4D22-B548-9F562B0C8D71}"
 

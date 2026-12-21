@@ -27,18 +27,6 @@ jobs:
           bash -n install-praktix.sh uninstall.sh scripts/install.template.sh
           python scripts/build_installer.py --check
           xvfb-run -a python -m unittest discover -s tests -v
-      - name: UI screenshots (temporary)
-        run: |
-          mkdir -p shots
-          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py light Watermark shots/linux-light-Watermark.png 
-          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py dark Watermark shots/linux-dark-Watermark.png 
-          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py light Aplikasi shots/linux-light-Aplikasi.png update
-          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py dark Aplikasi shots/linux-dark-Aplikasi.png update
-          xvfb-run -a -s "-screen 0 1600x1100x24" python windows/ui_shot.py dark Gambar shots/linux-dark-Gambar.png 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ui-shots-linux
-          path: shots
       - uses: actions/upload-artifact@v4
         with:
           name: Praktix-Linux
@@ -55,16 +43,6 @@ jobs:
       - name: Build, test, and package Windows
         shell: pwsh
         run: ./windows/build.ps1
-      - name: UI screenshots (temporary)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force shots | Out-Null
-          python windows/ui_shot.py light Watermark shots/win-light-Watermark.png
-          python windows/ui_shot.py dark Aplikasi shots/win-dark-Aplikasi.png update
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ui-shots-windows
-          path: shots
       - uses: actions/upload-artifact@v4
         with:
           name: Praktix-Windows-x64

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 2026-12-21
+
+- Tampilan pengaturan baru bergaya iOS: navigasi samping, kartu membulat, sakelar, tombol dan kolom isian membulat.
+- Mode gelap, terang, atau otomatis mengikuti sistem (Aplikasi → Tampilan).
+- Update software menampilkan progress bar, persentase, dan ukuran yang sudah diunduh, lalu status pemasangan.
+- Halaman pengaturan bisa digulir dan tombol Simpan selalu terlihat di layar kecil.
+
 ## 0.5.2 — 2026-12-21
 
 - Perbaiki menu **Praktix** yang tidak muncul di File Explorer dan Arke saat berjalan sebagai administrator (misalnya UAC dimatikan): installer yang punya hak admin kini juga mendaftarkan menu untuk semua pengguna.

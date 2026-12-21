@@ -15,7 +15,7 @@ import threading
 import urllib.request
 import convert
 
-VERSION = "0.5.2"
+VERSION = "0.6.0"
 RELEASES_URL = "https://api.github.com/repos/endyardhie/Praktix/releases"
 DOWNLOAD_PREFIX = "https://github.com/endyardhie/Praktix/releases/download/"
 
@@ -750,7 +750,7 @@ class App:
         # Display translated names while preserving stable engine keys.
         self.position = self.tk.StringVar(value=convert.POSITIONS[self.cfg["watermark_position"]])
         row = self.ttk.Frame(card); row.pack(fill="x", pady=self.px(5))
-        self.ttk.Label(row, text="Posisi", width=24).pack(side="left")
+        self.ttk.Label(row, text="Posisi", width=22).pack(side="left")
         self.ttk.Combobox(row, textvariable=self.position, values=list(convert.POSITIONS.values()), state="readonly").pack(fill="x", expand=True)
         self.row(card, "Lebar (% gambar)", "watermark_scale", limits=(1, 90))
         self.row(card, "Opasitas (%)", "watermark_opacity", limits=(1, 100))
