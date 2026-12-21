@@ -1,8 +1,8 @@
 #ifndef AppVersion
-#define AppVersion "0.5.1"
+#define AppVersion "0.5.2"
 #endif
 #ifndef AppFileVersion
-#define AppFileVersion "0.5.1.0"
+#define AppFileVersion "0.5.2.0"
 #endif
 #define AppId "{{A76BBA8F-5815-4D22-B548-9F562B0C8D71}"
 
@@ -64,6 +64,18 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shellex\Contex
 
 [Run]
 Filename: "{app}\Praktix.exe"; Flags: nowait; Check: IsUpdate
+
+; Elevated processes (UAC off, Arke or Explorer run as administrator) ignore per-user COM
+; registrations, so an installer that already has admin rights also registers machine-wide.
+Root: HKLM; Subkey: "Software\Classes\CLSID\{#AppId}"; ValueType: string; ValueData: "Praktix"; Flags: uninsdeletekey; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\CLSID\{#AppId}\InprocServer32"; ValueType: string; ValueData: "{app}\PraktixShell.dll"; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\CLSID\{#AppId}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.jpg\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.jpeg\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.png\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.webp\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.avif\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
+Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shellex\ContextMenuHandlers\Praktix"; ValueType: string; ValueData: "{#AppId}"; Flags: uninsdeletekey; Check: IsAdmin
 
 [Code]
 function IsUpdate: Boolean;

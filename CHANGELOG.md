@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 — 2026-12-21
+
+- Perbaiki menu **Praktix** yang tidak muncul di File Explorer dan Arke saat berjalan sebagai administrator (misalnya UAC dimatikan): installer yang punya hak admin kini juga mendaftarkan menu untuk semua pengguna.
+
 ## 0.5.1 — 2026-12-21
 
 - Menu **Praktix** untuk Files (Nautilus) di Ubuntu GNOME, memakai paket `python3-nautilus`.

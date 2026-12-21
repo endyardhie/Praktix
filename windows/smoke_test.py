@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import winreg
 from PIL import Image
@@ -91,6 +92,10 @@ with tempfile.TemporaryDirectory(prefix='praktix-windows-') as temp:
         assert registry_value(r'Software\Classes\SystemFileAssociations\.' + ext + r'\shellex\ContextMenuHandlers\Praktix') == CLSID
     assert registry_value('Software\\Classes\\CLSID\\' + CLSID + r'\InprocServer32') == str(install / 'PraktixShell.dll')
     check_app(app, folder)
+    # The file's real Explorer context menu, as the Shell builds it (the CI runner is elevated).
+    probe = folder / 'menu probe'; probe.mkdir()
+    Image.new('RGB', (8, 8), 'red').save(probe / 'a.png')
+    execute([sys.executable, ROOT / 'windows/probe_menu.py', probe / 'a.png'])
     outputs = [p for p in folder.iterdir() if '-high.' in p.name or '-standard.' in p.name or '-small.' in p.name]
     assert len(outputs) == 36
     config = Path(os.environ['LOCALAPPDATA']) / 'Praktix/config/config.json'

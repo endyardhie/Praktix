@@ -78,7 +78,7 @@ Untuk menghapus aplikasi, buka **Praktix → Aplikasi → Hapus Praktix** (atau 
 <details>
 <summary><strong>🪐 Pop!_OS / COSMIC Files</strong></summary>
 
-Unduh [installer Linux v0.5.1](https://github.com/endyardhie/Praktix/releases/download/v0.5.1/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
+Unduh [installer Linux v0.5.2](https://github.com/endyardhie/Praktix/releases/download/v0.5.2/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -93,7 +93,7 @@ Tutup lalu buka kembali **COSMIC Files** bila menu belum muncul. Jika ingin mema
 <details>
 <summary><strong>🍃 Linux Mint Cinnamon / Nemo</strong></summary>
 
-Unduh [installer Linux v0.5.1](https://github.com/endyardhie/Praktix/releases/download/v0.5.1/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
+Unduh [installer Linux v0.5.2](https://github.com/endyardhie/Praktix/releases/download/v0.5.2/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa (tanpa `sudo` di depan):
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -112,7 +112,7 @@ Buka kembali Nemo untuk melihat menu **Praktix**. Pengaturan dapat dibuka dari d
 <details>
 <summary><strong>🦶 Ubuntu GNOME / Files</strong></summary>
 
-Unduh [installer Linux v0.5.1](https://github.com/endyardhie/Praktix/releases/download/v0.5.1/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa:
+Unduh [installer Linux v0.5.2](https://github.com/endyardhie/Praktix/releases/download/v0.5.2/install-praktix.sh), simpan di **Downloads**, lalu jalankan sebagai pengguna biasa:
 
 ```bash
 bash "$(xdg-user-dir DOWNLOAD)/install-praktix.sh"
@@ -132,7 +132,7 @@ Installer Linux memasang menu untuk [Arke](https://github.com/Koimsurai/Arke) (j
 <details>
 <summary><strong>🪟 Windows 10/11 x64</strong></summary>
 
-Unduh [installer Windows v0.5.1](https://github.com/endyardhie/Praktix/releases/download/v0.5.1/Praktix-0.5.1-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Proses file dari klik kanan File Explorer dan buka pengaturan dari menu Start.
+Unduh [installer Windows v0.5.2](https://github.com/endyardhie/Praktix/releases/download/v0.5.2/Praktix-0.5.2-Windows-x64-Setup.exe), lalu ikuti petunjuk pemasangan. Proses file dari klik kanan File Explorer dan buka pengaturan dari menu Start.
 
 Pada Windows 11, buka **Show more options / Tampilkan opsi lainnya** bila menu Praktix belum terlihat.
 

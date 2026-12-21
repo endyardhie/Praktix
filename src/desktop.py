@@ -15,7 +15,7 @@ import threading
 import urllib.request
 import convert
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 RELEASES_URL = "https://api.github.com/repos/endyardhie/Praktix/releases"
 DOWNLOAD_PREFIX = "https://github.com/endyardhie/Praktix/releases/download/"
 
