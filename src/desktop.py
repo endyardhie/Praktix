@@ -540,6 +540,7 @@ class App:
         st.configure("Accent.TButton", foreground=c["on_accent"], font=(f, 10, "bold"))
         st.map("Accent.TButton", foreground=[("disabled", c["muted"])])
         st.configure("Danger.TButton", foreground=c["danger"])
+        st.configure("Small.TButton", foreground=c["text"], padding=0, width=-6)
         st.configure("TCheckbutton", background=c["card"], foreground=c["text"], padding=(0, px(4)))
         st.map("TCheckbutton", background=[], foreground=[("disabled", c["muted"])])
         st.configure("Nav.TRadiobutton", background=c["bg"], foreground=c["text"], padding=(px(14), px(9)), font=(f, 11))
@@ -559,7 +560,7 @@ class App:
         for canvas in getattr(self, "canvases", []):
             canvas.configure(background=c["bg"])
         st.configure("Praktix.Vertical.TScrollbar", troughcolor=c["bg"], background=c["switch_off"], bordercolor=c["bg"],
-                     lightcolor=c["switch_off"], darkcolor=c["switch_off"], arrowsize=px(8), width=px(8))
+                     lightcolor=c["switch_off"], darkcolor=c["switch_off"], arrowsize=px(8), width=px(8), gripcount=0)
         st.map("Praktix.Vertical.TScrollbar", background=[("active", c["muted"])])
         for option, color in (("background", "card"), ("foreground", "text"), ("selectBackground", "accent"), ("selectForeground", "on_accent")):
             self.root.option_add("*TCombobox*Listbox." + option, c[color])
@@ -585,6 +586,7 @@ class App:
         element("Card.bg", "card", border=px(15))
         element("Praktix.field", "field", ("focus", "field_focus"), border=px(9), padding=(px(10), px(6), px(6), px(6)))
         element("Praktix.button", "button", ("pressed", "button_hover"), ("active", "button_hover"), border=px(10), padding=(px(14), px(7)))
+        element("Praktix.small", "button", ("pressed", "button_hover"), ("active", "button_hover"), border=px(9), padding=(px(12), px(5)))
         element("Praktix.accent", "accent", ("disabled", "accent_disabled"), ("pressed", "accent_hover"), ("active", "accent_hover"),
                 border=px(10), padding=(px(18), px(8)))
         element("Nav.bg", "nav", ("selected", "nav_selected"), ("active", "nav_hover"), border=px(10))
@@ -600,6 +602,7 @@ class App:
             st.layout(name, swap_element(st.layout(name), old, "Praktix.field"))
         st.layout("TButton", swap_element(st.layout("TButton"), "Button.border", "Praktix.button"))
         st.layout("Danger.TButton", st.layout("TButton"))
+        st.layout("Small.TButton", swap_element(st.layout("TButton"), "Praktix.button", "Praktix.small"))
         st.layout("Accent.TButton", swap_element(st.layout("TButton"), "Praktix.button", "Praktix.accent"))
         st.layout("Card.TFrame", [("Card.bg", {"sticky": "nsew"})])
         st.layout("Seg.TFrame", [("Seg.bg", {"sticky": "nsew"})])
@@ -722,7 +725,7 @@ class App:
     def row(self, parent, title, key, choices=None, limits=None, browse=None):
         row = self.ttk.Frame(parent)
         row.pack(fill="x", pady=self.px(5))
-        self.ttk.Label(row, text=title, width=24).pack(side="left")
+        self.ttk.Label(row, text=title, width=22).pack(side="left")
         variable = self.variable(key)
         if choices:
             widget = self.ttk.Combobox(row, textvariable=variable, values=choices, state="readonly")
@@ -732,7 +735,7 @@ class App:
             widget = self.ttk.Entry(row, textvariable=variable)
         widget.pack(side="left", fill="x", expand=True)
         if browse:
-            self.ttk.Button(row, text="Pilih…", command=lambda: self.browse(key, browse)).pack(side="right", padx=(self.px(8), 0), before=widget)
+            self.ttk.Button(row, text="Pilih…", style="Small.TButton", command=lambda: self.browse(key, browse)).pack(side="right", padx=(self.px(8), 0), before=widget)
         return widget
 
     def watermark(self):
